@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ r.month }}{% endblock %}
+{% block body %}
+<div class="receipt-card"><div class="cert-frame" aria-labelledby="rc-h">
+  {% include "_seal.html" %}
+  <h2 id="rc-h">Receipt for {{ r.month }}</h2>
+  {% if r.margin_hours is none %}
+  <div class="empty" data-testid="empty">This month is not filed yet, so there is no receipt.</div>
+  {% else %}
+  <p class="countdown cert-sub-big" data-testid="margin">Filed {{ r.margin_hours }} hours before the lock.</p>
+  <table class="ledger" data-testid="facts"><tbody>
+    <tr><td data-label="">Attribution</td><td data-label="">{{ r.attribution_id }} {{ r.attribution_name }}</td></tr>
+    <tr><td data-label="">Revision</td><td data-label="">{{ r.revision_before }} to {{ r.revision_after }}</td></tr>
+    <tr><td data-label="">Approved by</td><td data-label="">{{ r.approver }} at {{ r.approved_utc[:16].replace("T", " ") }} UTC</td></tr>
+    <tr><td data-label="">Filed</td><td data-label="">{{ r.filed_utc[:16].replace("T", " ") }} UTC</td></tr>
+    <tr><td data-label="">Lock</td><td data-label="">{{ r.lock_utc[:16].replace("T", " ") }} UTC</td></tr>
+    <tr><td data-label="">Tasks</td><td data-label="">{{ r.task_ids|join(", ") }}</td></tr>
+  </tbody></table>
+  <h3>Rows</h3>
+  <table class="ledger" data-testid="receipt-rows">
+    <thead><tr><th>Deal</th><th>Customer</th><th>AWS account</th><th class="num">Share %</th><th>Verdict</th></tr></thead>
+    <tbody>{% for row in r.rows %}<tr><td data-label="Deal">{{ row.deal_id }}</td><td data-label="Customer">{{ row.customer }}</td><td data-label="AWS account">{{ row.account }}</td><td data-label="Share %" class="num">{{ row.percent }}</td><td data-label="Verdict">{{ row.verdict }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <h3>Evidence</h3>
+  {% for e in r.evidence %}<p><span class="muted">{{ e.file|basename }}</span><br>SHA-256 <code class="hash">{{ e.sha256 }}</code> · {{ e.rows }} rows</p>{% endfor %}
+  {% endif %}
+</div></div>
+{% endblock %}

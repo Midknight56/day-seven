@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Day Seven{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <div class="brand-wrap">
+    <h1 class="brand" data-testid="brand"><a href="/">Day Seven</a></h1>
+    <p class="brand-sub" data-testid="brand-sub">Cloud Partner Ledger</p>
+  </div>
+  <div class="top-right">
+    {% if close_month %}{% if close_link %}<a class="close-chip" href="{{ close_link }}" data-testid="close-month">Close for {{ close_month }}</a>{% else %}<span class="close-chip" data-testid="close-month">Close for {{ close_month }}</span>{% endif %}{% endif %}
+    <nav aria-label="Pages"><a href="/" data-testid="nav-home"{% if nav == "months" %} aria-current="page"{% endif %}>Months</a><a href="/drill" data-testid="nav-drill"{% if nav == "drill" %} aria-current="page"{% endif %}>Drill</a></nav>
+  </div>
+</header>
+<main>
+{% if error %}<div class="banner" role="alert" data-testid="error">{{ error|mask_text }}</div>{% endif %}
+{% block body %}{% endblock %}
+</main>
+<footer class="foot"><a href="/about" data-testid="about-link"{% if nav == "about" %} aria-current="page"{% endif %}>About</a></footer>
+</div>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

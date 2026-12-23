@@ -1,0 +1,193 @@
+{
+  "kind": "outside-check",
+  "date": "2026-12-23",
+  "what": "The verdicts Day Seven predicts for its 20 planted cases, against the exact sentences in AWS's Partner Central guide, downloaded that day.",
+  "answers_written_by": "AWS (the Partner Central developer guide)",
+  "total": 20,
+  "matched": 11,
+  "refused": 9,
+  "wrong": 0,
+  "unreadable": 0,
+  "checks": [
+    {
+      "case": "cap-just-under",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "The total RevenueSharePercent across all active entries of a Revenue Attribution ID for the same month must not exceed 100%.",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "cap-exactly-100",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "The total RevenueSharePercent across all active entries of a Revenue Attribution ID for the same month must not exceed 100%.",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "cap-just-over",
+      "predicted": "ALLOCATION_CAP_EXCEEDED",
+      "status": "matched",
+      "why": "the guide gives ALLOCATION_CAP_EXCEEDED",
+      "sentence": "An entry that would exceed it is rejected during asynchronous validation with the error code ALLOCATION_CAP_EXCEEDED",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "unknown-opportunity",
+      "predicted": "RESOURCE_NOT_FOUND",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "account-11-digits",
+      "predicted": "NOT_SENT",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "percent-3-decimals",
+      "predicted": "NOT_SENT",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "percent-above-100",
+      "predicted": "ALLOCATION_CAP_EXCEEDED",
+      "status": "matched",
+      "why": "the guide gives ALLOCATION_CAP_EXCEEDED",
+      "sentence": "An entry that would exceed it is rejected during asynchronous validation with the error code ALLOCATION_CAP_EXCEEDED",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "duplicate-key",
+      "predicted": "OK",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "stale-revision",
+      "predicted": "ConflictException",
+      "status": "no_answer",
+      "why": "The page says a mismatched Revision is rejected with ConflictException and REVISION_MISMATCH, in the text about updating an attribution. It does not say it for the allocation task, so it is counted as no answer.",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "rows-251",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "accepts up to 250 allocation changes per task",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "update-without-allocation-id",
+      "predicted": "NOT_SENT",
+      "status": "matched",
+      "why": "the guide gives NOT_SENT",
+      "sentence": "RevenueAttributionAllocationId — required for UPDATE",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "set-inactive",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "Status (optional) — ACTIVE or INACTIVE",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "normal-three-customers",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "Partners can update last month's entry until the end of the 7th day of the current month (UTC).",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "normal-five-customers",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "Partners can update last month's entry until the end of the 7th day of the current month (UTC).",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "normal-one-customer",
+      "predicted": "OK",
+      "status": "matched",
+      "why": "the guide gives OK",
+      "sentence": "Partners can update last month's entry until the end of the 7th day of the current month (UTC).",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "locked-month",
+      "predicted": "IMMUTABLE_ALLOCATION",
+      "status": "matched",
+      "why": "the guide gives IMMUTABLE_ALLOCATION",
+      "sentence": "A change to a finalized month is rejected with the error code IMMUTABLE_ALLOCATION",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "month-too-old",
+      "predicted": "IMMUTABLE_ALLOCATION",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "refile-no-change",
+      "predicted": "NOTHING_TO_SEND",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "overhead-only",
+      "predicted": "NOTHING_TO_SEND",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    },
+    {
+      "case": "two-deals-one-account",
+      "predicted": "OK",
+      "status": "no_answer",
+      "why": "no sentence on the page settles it",
+      "sentence": "",
+      "link": "https://docs.aws.amazon.com/partner-central/latest/developer-guide/working-with-revenue-attribution.html",
+      "http": 200
+    }
+  ]
+}

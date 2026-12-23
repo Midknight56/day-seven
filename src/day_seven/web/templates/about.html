@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}About Day Seven{% endblock %}
+{% block body %}
+<section class="card about" aria-labelledby="about-h" data-testid="about">
+  <h2 id="about-h">About Day Seven</h2>
+  <p>Day Seven closes the monthly AWS revenue split before AWS locks it. It is for the partner operations person who builds the split by customer each month, and for the manager who signs it off.</p>
+  <p>It reads your usage by customer, matches each customer to a Launched deal, works out each share to the cent, and checks the rows before any call to AWS. Then it shows an approval card. After a named person types the month and says yes, it files the shares in AWS Partner Central and keeps a receipt.</p>
+  <h3>What it reads</h3>
+  <p>It works in the {{ catalog }} catalog of AWS Partner Central. It reads your deals there and files the revenue shares there. Your usage comes from a file you give it. All times are UTC.</p>
+  <h3>Customer names</h3>
+  <p>{% if showcase %}The customer names on these pages are invented.{% else %}Customer names come from your own deals and usage file.{% endif %}</p>
+  <h3>What runs on real data in the film</h3>
+  <p>Five parts of the film are real. They are AWS's own blog post and AWS's Partner Central guide page, shown as they are on AWS's site, one real answer of the AWS agent, asked from our own AWS account (it was recorded earlier the same day, and the company name in it is covered), and the outside check, run on the day against AWS's guide.</p>
+  <p>The rest of the film shows the app working in an in memory copy of the Partner Central service, with the showcase customers. The reason is what the Sandbox answers today. The solution S-1234567 from AWS's documents is refused with "added to the opportunity is not Valid", and the Sandbox lists no solution. Committed and Launched need a valid solution. A revenue entry for a deal that is not Launched fails with "The opportunity must be in the Launched stage." Anyone can reproduce both answers in the Sandbox catalog.</p>
+</section>
+{% endblock %}

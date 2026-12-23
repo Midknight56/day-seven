@@ -1,0 +1,7 @@
+month,customer_aws_account_id,customer_name,amount_usd
+2026-12,123456789012,Harbour Loom Textiles (fictional),12840.55
+2026-12,210987654321,Northgate Freight (fictional),8120.10
+2026-12,345678901234,Quill and Anchor Books (fictional),4390.00
+2026-12,456789012345,Tidewater Clinics (fictional),2210.75
+2026-12,567890123456,Marlow Brewing Co (fictional),960.20
+2026-12,OVERHEAD,Shared platform use,1480.40

@@ -1,0 +1,14 @@
+<div class="days" data-testid="day-boxes" role="img" aria-label="Day counter: {{ lock.done }} of 7 days gone">
+{% for box in lock.boxes %}<div class="day-box" data-testid="day-box-{{ box.n }}" data-state="{{ box.state }}">
+  {% if box.state == "done" %}<span class="day-mark">CLOSED</span>{% endif %}
+  <span class="day-num">{{ box.n }}</span>
+  <span class="day-cap">{% if box.state == "today" %}TODAY{% elif box.state == "empty" %}Upcoming{% else %}Day {{ box.n }}{% endif %}</span>
+</div>{% endfor %}
+</div>
+<div class="lockline" data-testid="lock-line">
+  <p class="countdown" data-testid="hours-left">{{ lock.text }}</p>
+  <svg class="lock-track" data-testid="lock-track" role="img" aria-label="Time rule: {{ lock.percent }} percent of the seven days have gone" xmlns="http://www.w3.org/2000/svg">
+    <rect class="lock-rule" data-testid="lock-rule" data-progress="{{ '%.4f' % lock.progress }}" x="0" y="10" width="100%" height="2"/>
+    <svg x="{{ lock.percent }}%" y="0" width="1" height="22" overflow="visible"><rect class="lock-marker" data-testid="lock-marker" x="-3" y="1" width="6" height="20" rx="3"/></svg>
+  </svg>
+</div>

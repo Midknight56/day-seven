@@ -1,0 +1,42 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Local data and secrets: never in git
+*.local.json
+*.local.txt
+.env
+.env.*
+*.pem
+*.key
+probes/out/
+data/
+*.sqlite
+*.sqlite3
+*.db
+
+# Media made by tests and films
+*.png
+*.mp4
+*.webm
+!docs/pictures/*.png
+
+# Editors and tools
+.vscode/
+.idea/
+test-results/
+playwright-report/
+
+# Day Seven working data: close sheets hold full account numbers and never leave the PC
+.dayseven/
+*.xlsx
+inbox/
+try-it/
+
+# Names the film covers (see docs/film/NOTES.md)
+.cover-names

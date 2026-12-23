@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Close {{ month }}{% endblock %}
+{% block body %}
+<div class="layout">
+<div class="main">
+  {% include "_days.html" %}
+  {% if close.note %}<p class="muted note">{{ close.note }}</p>{% endif %}
+  {% if missed_text %}<div class="banner" data-testid="missed-text">{{ missed_text }}</div>{% endif %}
+
+  <section class="card" aria-labelledby="rows-h" data-testid="shares-card">
+    <h2 id="rows-h">Shares</h2>
+    <p class="sub">Revenue split for {{ month|month_name }}</p>
+    {% if rows %}
+    <table class="ledger" data-testid="rows">
+      <thead><tr><th>Customer</th><th>AWS account</th><th class="num">Usage USD</th><th class="num">Share %</th><th class="num">Last month %</th><th>Change</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr data-testid="row-{{ r.entity_id }}-{{ r.customer_account[-4:] }}">
+        <td data-label="Customer">{{ r.customer_name or r.entity_id }}<br><span class="muted">{{ r.entity_id }}{% if r.manual %} · set by hand: {{ r.manual_note }}{% endif %}</span></td>
+        <td data-label="AWS account">{{ r.customer_account|mask }}</td>
+        <td data-label="Usage USD" class="num">{{ r.usage_usd|money }}</td>
+        <td data-label="Share %" class="num">{{ r.percent_text or "needs a share" }}</td>
+        <td data-label="Last month %" class="num">{{ r.prev_percent if r.prev_percent is not none else "none" }}</td>
+        <td data-label="Change">{{ r.change_text }}</td>
+        <td data-label="Status">{{ r.status }}{% if r.error_code %}<br><span class="badge bad">{{ r.error_code }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total"><td data-label="">Total</td><td data-label=""></td><td data-label="Usage USD" class="num" data-testid="total-usage">{{ close.total_usage_usd|money }}</td>
+        <td data-label="Shares" class="num" data-testid="total-share">{{ total_share }}</td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    {% if unattributed.startswith("-") %}<p data-testid="unattributed-line">Over 100 percent by <strong data-testid="unattributed">{{ unattributed[1:] }}</strong>. AWS would refuse this.</p>{% else %}<p data-testid="unattributed-line">Not attributed: <strong data-testid="unattributed">{{ unattributed }}</strong> percent. <span class="muted">That is overhead and usage that belongs to no deal.</span></p>{% endif %}
+    {% else %}
+    <div class="empty" data-testid="empty">{{ empty_text or "This close has no rows." }}</div>
+    {% endif %}
+  </section>
+
+  <div class="trio" data-testid="trio">
+    <section class="card" aria-labelledby="find-h" data-testid="card-findings">
+      <h2 id="find-h">Findings</h2>
+      {% if findings %}
+      <ul class="findings" data-testid="findings">
+        {% for f in findings %}<li data-testid="finding-{{ f.code }}"><span class="badge bad">{{ f.code }}</span> {{ f.message }}</li>{% endfor %}
+      </ul>
+      {% elif close.state in ("sheet_built",) %}
+      <div class="empty" data-testid="not-checked">Not checked yet. Use the Check this close button in the Next step card.</div>
+      {% else %}
+      <p data-testid="no-findings">No findings.</p>
+      {% endif %}
+    </section>
+
+    <section class="card" id="agent" aria-labelledby="agent-h" data-testid="agent-panel">
+      <h2 id="agent-h">AWS agent</h2>
+      <p class="muted lede">The AWS Partner Central agent gives a second opinion. It never decides a row. Our own numbers come from the API.</p>
+      <div class="agent-answers">
+      {% for title, note, step, button in (("Is the account ready for Revenue Measurement?", ready_note, "ready", "Ask if it is ready"), ("Cross-check of this close", cross_note, "crosscheck", "Ask for a cross-check")) %}
+      <div class="agent-answer" data-testid="agent-{{ step }}">
+        <h3>{{ title }}</h3>
+        {% if note %}
+        <p class="label-agent">Written by the AWS agent. Check it.</p>
+        <div class="agent-text" data-testid="agent-{{ step }}-text">{{ note.text|agent_html }}</div>
+        <p class="muted" data-testid="agent-{{ step }}-time">Answered {{ note.utc[:16].replace("T", " ") }} UTC</p>
+        {% else %}
+        <div class="empty" data-testid="agent-{{ step }}-empty">The agent has not been asked yet.</div>
+        {% endif %}
+        <form method="post" action="/close/{{ month }}/ask/{{ step }}" class="stack" data-testid="ask-{{ step }}-form">
+          <div class="actions"><button type="submit" class="secondary" data-testid="ask-{{ step }}" {% if not agent_connected %}disabled{% endif %}>{{ button }}</button><span class="working">Asking. This can take a minute.</span></div>
+        </form>
+      </div>
+      {% endfor %}
+      </div>
+      {% if not agent_connected %}<p class="muted" data-testid="no-agent">No agent is connected. Start with a key file to ask.</p>{% endif %}
+    </section>
+
+    {% if close.state in ("sheet_built", "checked", "awaiting_approval") %}
+    <section class="card" aria-labelledby="next-h" data-testid="next-step">
+      <h2 id="next-h">Next step</h2>
+      <div class="actions">
+        <form method="post" action="/close/{{ month }}/check" data-testid="check-form"><button type="submit" class="secondary" data-testid="check-button">Check this close</button><span class="working">Checking…</span></form>
+        <form method="post" action="/close/{{ month }}/send" data-testid="send-form"><button type="submit" data-testid="send-button" {% if close.state != "checked" %}disabled{% endif %}>Send for approval</button><span class="working">Sending…</span></form>
+      </div>
+      <p class="muted" data-testid="next-help">{% if close.state == "sheet_built" %}{% if blocked %}A finding blocks this close. Fix it, build again and check again.{% else %}Check the close first. Sending opens after a check with no blocking finding.{% endif %}{% elif close.state == "checked" %}The check found nothing that blocks. Send it for approval.{% else %}It is waiting for approval in the approval card.{% endif %}</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+
+<aside class="certificate" data-testid="certificate" aria-labelledby="cert-h">
+  <div class="cert-frame">
+    {% include "_seal.html" %}
+    <h2 id="cert-h" data-testid="state">{{ label }}</h2>
+    <p class="cert-sub">{% if lock.locked %}AWS locked this month at the end of Day 7.{% else %}This month will lock at the end of Day 7.{% endif %}</p>
+    {% if close.state in ("sheet_built", "checked", "awaiting_approval") %}
+    <h3 id="approve-h">Approve</h3>
+    {% if blocked %}<p class="banner" data-testid="blocked">Approve is off while a finding blocks it. Fix the finding, build again and check again.</p>{% endif %}
+    <form class="stack" method="post" action="/close/{{ month }}/approve" data-testid="approve-form">
+      <label>Your name<input type="text" name="approver" data-testid="approver" autocomplete="name" required></label>
+      <label>Type the month to confirm ({{ month }})<input type="text" name="confirm_month" data-testid="confirm-month" autocomplete="off" required></label>
+      <div class="actions"><button type="submit" data-testid="approve-button" {% if not can_approve %}disabled{% endif %}>Approve</button><span class="working">Working…</span></div>
+    </form>
+    {% if close.state == "awaiting_approval" %}
+    <h3>Send back</h3>
+    <form class="stack" method="post" action="/close/{{ month }}/sendback" data-testid="sendback-form">
+      <label>Your name<input type="text" name="approver" data-testid="sendback-approver" required></label>
+      <label>Why<input type="text" name="note" data-testid="sendback-note" required></label>
+      <div class="actions"><button type="submit" class="secondary" data-testid="sendback-button">Send back</button></div>
+    </form>
+    {% endif %}
+    {% elif close.approved_by %}
+    <h3>Approval</h3>
+    <p data-testid="approved-by">Approved by {{ close.approved_by }} at {{ close.approved_utc[:16].replace("T", " ") }} UTC.</p>
+    {% endif %}
+    {% if close.state in ("filed", "sealed") %}<p><a class="button" href="/receipt/{{ month }}" data-testid="receipt-link">Open the receipt</a></p>{% endif %}
+  </div>
+</aside>
+</div>
+{% endblock %}

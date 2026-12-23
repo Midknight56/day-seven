@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card" aria-labelledby="counter-h">
+  <h2 id="counter-h">Closing {{ last_month }}</h2>
+  {% include "_days.html" %}
+  <p class="muted lede">AWS stops taking changes for {{ last_month }} at 00:00 UTC on day 8. All times here are UTC.</p>
+  {% if last_close %}<p><a href="/close/{{ last_month }}" data-testid="open-last">Open the {{ last_month }} close</a></p>{% endif %}
+</section>
+<section class="card" aria-labelledby="months-h">
+  <h2 id="months-h">Months</h2>
+  {% if closes %}
+  <table class="ledger" data-testid="months">
+    <thead><tr><th>Month</th><th>State</th><th class="num">Usage USD</th><th>Filed</th><th></th></tr></thead>
+    <tbody>
+    {% for c in closes %}
+    <tr data-testid="month-{{ c.month }}">
+      <td data-label="Month"><a href="/close/{{ c.month }}">{{ c.month }}</a></td>
+      <td data-label="State"><span class="badge {{ c.tone }}" data-testid="state-{{ c.month }}">{{ c.label }}</span></td>
+      <td data-label="Usage USD" class="num">{{ c.total_usage_usd|money or "none" }}</td>
+      <td data-label="Filed">{{ c.filed_utc[:16].replace("T", " ") if c.filed_utc else "not yet" }}</td>
+      <td data-label="">{% if c.stamp %}<span class="stamp" data-kind="{{ c.stamp|lower }}" data-testid="stamp-{{ c.month }}">{{ c.stamp }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty" data-testid="empty">No close yet. Build one from a usage file below.</div>
+  {% endif %}
+</section>
+<section class="card" aria-labelledby="build-h">
+  <h2 id="build-h">Build a close</h2>
+  <form class="stack" method="post" action="/build" enctype="multipart/form-data" data-testid="build-form">
+    <label>Month (like {{ last_month }})<input type="text" name="month" value="{{ last_month }}" data-testid="build-month" required></label>
+    <label>Kind of file
+      <select name="kind" data-testid="build-kind"><option value="tenant">Your usage for each customer (csv)</option><option value="costexplorer">Cost Explorer export by linked account (csv)</option></select></label>
+    <label>Usage file<input type="file" name="usage" accept=".csv" data-testid="build-file" data-name-target="file-name" required></label>
+    <p class="muted file-name" id="file-name" data-testid="file-name" aria-live="polite">No file chosen.</p>
+    <div class="actions"><button type="submit" data-testid="build-button">Build the close</button><span class="working">Building. This reads your deals from AWS.</span></div>
+  </form>
+</section>
+{% endblock %}

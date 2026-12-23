@@ -1,0 +1,91 @@
+# Twenty planted cases for the drill. Each case has a month, the rows we want filed, and nothing else that matters.
+# Optional keys: now (the time the case runs), prior (entries that already exist), stale_revision, bulk.
+# Deals a to e are the five demo customers. "ghost" is an opportunity that does not exist.
+- id: cap-just-under
+  title: Shares add up to 99.99 percent
+  month: "2026-12"
+  rows: [{deal: a, percent: "50.00"}, {deal: b, percent: "49.99"}]
+- id: cap-exactly-100
+  title: Shares add up to exactly 100.00 percent
+  month: "2026-12"
+  rows: [{deal: a, percent: "60.00"}, {deal: b, percent: "40.00"}]
+- id: cap-just-over
+  title: Shares add up to 100.01 percent
+  month: "2026-12"
+  rows: [{deal: a, percent: "60.00"}, {deal: b, percent: "40.01"}]
+- id: unknown-opportunity
+  title: The opportunity does not exist
+  month: "2026-12"
+  rows: [{deal: ghost, percent: "10.00"}]
+- id: account-11-digits
+  title: The customer account has 11 digits
+  month: "2026-12"
+  rows: [{deal: a, account: "12345678901", percent: "10.00"}]
+- id: percent-3-decimals
+  title: The share has 3 decimals
+  month: "2026-12"
+  rows: [{deal: a, percent: "12.345"}]
+- id: percent-above-100
+  title: One share of 150 percent
+  month: "2026-12"
+  rows: [{deal: a, percent: "150.00"}]
+- id: duplicate-key
+  title: The same deal and account twice
+  month: "2026-12"
+  rows: [{deal: a, percent: "10.00"}, {deal: a, percent: "10.00"}]
+- id: stale-revision
+  title: The task starts on an old revision
+  month: "2026-12"
+  stale_revision: true
+  rows: [{deal: a, percent: "10.00"}]
+- id: rows-251
+  title: 251 rows, one more than a task takes
+  month: "2026-12"
+  bulk: 251
+- id: update-without-allocation-id
+  title: An update with no allocation id
+  month: "2026-12"
+  rows: [{deal: a, percent: "10.00", action: UPDATE, alloc: ""}]
+- id: set-inactive
+  title: A share set to inactive
+  month: "2026-12"
+  prior: [{deal: a, percent: "30.00"}]
+  rows: [{deal: a, percent: "0.00"}]
+- id: normal-three-customers
+  title: A normal month, three customers
+  month: "2026-12"
+  rows: [{deal: a, percent: "40.00"}, {deal: b, percent: "30.00"}, {deal: c, percent: "20.00"}]
+- id: normal-five-customers
+  title: A normal month, five customers
+  month: "2026-12"
+  rows: [{deal: a, percent: "42.80"}, {deal: b, percent: "27.06"}, {deal: c, percent: "14.63"}, {deal: d, percent: "7.37"}, {deal: e, percent: "3.20"}]
+- id: normal-one-customer
+  title: A normal month, one customer takes all
+  month: "2026-12"
+  rows: [{deal: a, percent: "100.00"}]
+- id: locked-month
+  title: Last month, after the lock
+  month: "2026-11"
+  month_bound: true
+  now: "2026-12-10T12:00:00Z"
+  rows: [{deal: a, percent: "10.00"}]
+- id: month-too-old
+  title: A month older than last month
+  month: "2026-09"
+  month_bound: true
+  now: "2026-12-10T12:00:00Z"
+  rows: [{deal: a, percent: "10.00"}]
+- id: refile-no-change
+  title: Filed again with nothing changed
+  month: "2026-12"
+  prior: [{deal: a, percent: "30.00"}]
+  rows: [{deal: a, percent: "30.00"}]
+- id: overhead-only
+  title: A month with overhead use only
+  month: "2026-12"
+  rows: []
+- id: two-deals-one-account
+  title: Two deals on one account, each given a share by hand
+  month: "2026-12"
+  extra_deal: {name: f, account_of: a}
+  rows: [{deal: a, percent: "20.00"}, {deal: f, percent: "30.00"}]
