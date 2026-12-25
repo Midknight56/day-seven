@@ -1,54 +1,39 @@
-"""Render docs/diagrams/*.mmd to docs/pictures/*.png and *.pdf in the same cream, navy and seal red as the pages.
+"""Turn docs/diagrams/architecture.svg and flow.svg into docs/pictures/*.png (3000 x 2000) and *.pdf (one page, 1500 x 1000).
 
     python tools/render_diagrams.py
 
-Needs node (npx) and the Chromium that Playwright holds. Nothing is downloaded except the mermaid command line tool
-the first time (free, open source). The font is the one the pages use, read from the repo and written into a
-temporary style sheet, so the pictures do not depend on a font installed on the PC.
+The two drawings are SVG files of one sheet each (1500 x 1000) with their fonts inside and no outside address. This script only needs the
+Chromium that Playwright holds (python -m playwright install chromium). Nothing is downloaded.
 """
 from __future__ import annotations
 
-import base64
-import glob
-import json
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FONT = ROOT / "src" / "day_seven" / "web" / "static" / "fonts" / "SourceSans3-variable.woff2"
 NAMES = ["architecture", "flow"]
 
 
-def chromium() -> str:
-    hits = sorted(glob.glob(str(Path.home() / "AppData" / "Local" / "ms-playwright" / "chromium-*" / "chrome-win64" / "chrome.exe")))
-    if not hits:
-        raise SystemExit("No Playwright Chromium found. Run: python -m playwright install chromium")
-    return hits[-1]
+def picture_from_svg(svg: Path, png: Path, pdf: Path) -> None:
+    """Write the picture (drawn twice as large) and its one page PDF from one SVG sheet of 1500 x 1000."""
+    from playwright.sync_api import sync_playwright
+    page_html = ("<!doctype html><style>@page { size: 1500px 1000px; margin: 0 } body { margin: 0 } svg { display: block }</style>"
+                 + svg.read_text(encoding="utf-8"))
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1500, "height": 1000}, device_scale_factor=2)
+        page.set_content(page_html)
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(png))
+        page.pdf(path=str(pdf), width="1500px", height="1000px", print_background=True, page_ranges="1")
+        browser.close()
 
 
 def main() -> int:
-    tmp = Path(tempfile.mkdtemp(prefix="dayseven-diagrams-"))
-    css = tmp / "diagram.css"
-    data = base64.b64encode(FONT.read_bytes()).decode()
-    css.write_text('@font-face { font-family: "Source Sans 3"; src: url("data:font/woff2;base64,%s") format("woff2"); font-weight: 200 900; }\n'
-                   'html, body { background: #F3ECD9 !important; }\n'
-                   '.node rect, .node polygon, .node path { stroke-width: 1.5px; }\n'
-                   '.cluster-label span, .cluster-label text { font-weight: 700; }\n' % data, encoding="utf-8")
-    pup = tmp / "puppeteer.json"
-    pup.write_text(json.dumps({"executablePath": chromium(), "args": ["--no-sandbox"]}), encoding="utf-8")
     for name in NAMES:
-        cmd = ["npx", "-y", "@mermaid-js/mermaid-cli", "-p", str(pup), "-c", str(ROOT / "docs" / "diagrams" / "mermaid-config.json"), "-C", str(css),
-               "-i", str(ROOT / "docs" / "diagrams" / f"{name}.mmd"), "-o", str(ROOT / "docs" / "pictures" / f"{name}.png"),
-               "--size", "1920", "-b", "#F3ECD9", "-q"]
-        code = subprocess.run(cmd, shell=True).returncode
-        if code:
-            return code
-        pdf = cmd[:cmd.index("-o") + 1] + [str(ROOT / "docs" / "pictures" / f"{name}.pdf")] + cmd[cmd.index("-o") + 2:]   # the PDF is one page, fitted to the diagram
-        code = subprocess.run(pdf, shell=True).returncode
-        if code:
-            return code
+        picture_from_svg(ROOT / "docs" / "diagrams" / f"{name}.svg", ROOT / "docs" / "pictures" / f"{name}.png", ROOT / "docs" / "pictures" / f"{name}.pdf")
+        print(f"{name}: docs/pictures/{name}.png and .pdf")
     return 0
 
 

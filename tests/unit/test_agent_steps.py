@@ -95,3 +95,13 @@ def test_messages_are_paced_35_seconds_apart(world):
     clock["t"] += 10
     agent_steps.ready(world, DEC)
     assert waits == [25.0]
+
+
+def test_the_draft_request_gives_the_agent_every_fact_it_needs_so_it_has_no_question(world):
+    """The real agent first asked for a target close date and what the usage means (25 Dec 2026). The message answers both."""
+    world.agent = world.fake.agent([FakeAgent.approval_result("real", "toolu_draft1")])
+    agent_steps.draft_missing(world, DEC, "999999999999", name="Stray Co", amount=Decimal("50.00"))
+    text = world.agent.calls[0]["content"][0]["text"]
+    assert "Do not submit it to AWS" in text and "do not search the web" in text
+    assert "Target close date: 2027-01-31." in text                              # the last day of the month after the usage month
+    assert "not expected spend" in text and "leave the spend fields empty" in text

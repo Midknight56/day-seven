@@ -36,7 +36,12 @@ def test_the_walk_opens_offline_and_no_request_leaves_the_folder(browser, folder
     page.goto((folder / "index.html").as_uri())
     assert page.get_by_test_id("walk").inner_text().startswith("Step 1 of 9.")
     for n in range(2, 10):
-        page.get_by_test_id("walk-next").click()
+        if n == 6:        # step 5 waits for a person: a name and the month, then Approve
+            page.get_by_test_id("approver").fill("Pat Owner")
+            page.get_by_test_id("confirm-month").fill("2026-12")
+            page.get_by_test_id("approve-button").click()
+        else:
+            page.get_by_test_id("walk-next").click()
         page.wait_for_url(re.compile(rf"step-{n}\.html"))
     assert requests and all(u.startswith("file:///") for u in requests), [u for u in requests if not u.startswith("file:///")]
     ctx.close()
@@ -55,7 +60,9 @@ def test_the_walk_can_be_done_with_the_apps_own_buttons(browser, folder):
     page.wait_for_url(re.compile(r"step-4\.html"))
     page.get_by_test_id("send-button").click()
     page.wait_for_url(re.compile(r"step-5\.html"))
-    assert page.get_by_test_id("approver").input_value() == "Pat Owner"
+    assert page.get_by_test_id("approver").input_value() == "" and page.get_by_test_id("confirm-month").input_value() == ""
+    page.get_by_test_id("approver").fill("Pat Owner")
+    page.get_by_test_id("confirm-month").fill("2026-12")
     page.get_by_test_id("approve-button").click()
     page.wait_for_url(re.compile(r"step-6\.html"))
     assert page.get_by_test_id("stamp").inner_text().strip() == "FILED"
@@ -81,6 +88,12 @@ def test_no_control_is_dead(browser, folder, name):
             continue        # choosing a file shows its name: checked in its own test
         before = page.url
         href = el.get_attribute("href")
+        if href is not None and re.match(r"https?:", href):          # an outside link is checked by its address and never opened (the suite runs offline)
+            assert href == T.REPO_URL and href.startswith("https://"), f"{name}: {href}"
+            continue
+        if el.get_attribute("data-testid") == "approve-button":       # the approval needs a person: a name and the month
+            page.get_by_test_id("approver").fill("Pat Owner")
+            page.get_by_test_id("confirm-month").fill("2026-12")
         el.click()
         page.wait_for_load_state("load")
         if href is not None:                 # a link must land on the page it names (a link to the page itself reloads it)
@@ -90,11 +103,10 @@ def test_no_control_is_dead(browser, folder, name):
     page.close()
 
 
-def test_choosing_a_file_shows_its_whole_name(browser, folder, tmp_path):
-    f = tmp_path / "usage-2026-12.csv"
-    f.write_text("a,b\n", encoding="utf-8")
+def test_the_file_box_is_closed_and_shows_the_file_the_walk_uses(browser, folder):
     page = open_page(browser, folder, "index.html", "laptop", [])
-    page.get_by_test_id("build-file").set_input_files(str(f))
+    assert page.get_by_test_id("build-file").is_disabled()
+    assert page.get_by_test_id("build-file").input_value() == "usage-2026-12.csv"
     assert page.get_by_test_id("file-name").inner_text() == "Chosen: usage-2026-12.csv"
     page.close()
 
@@ -123,4 +135,74 @@ def test_a_page_loads_in_under_two_seconds_with_both_fonts(browser, folder, name
     page.evaluate("document.fonts.ready")
     fonts = page.evaluate("[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)")
     assert "Source Serif 4" in fonts and "Source Sans 3" in fonts, fonts
+    page.close()
+
+
+@pytest.mark.parametrize("size", ["laptop", "phone"])
+def test_step_5_cannot_be_passed_without_a_name_and_the_right_month(browser, folder, size):
+    page = open_page(browser, folder, "step-5.html", size, [])
+    approve = page.get_by_test_id("approve-button")
+    approve.click()
+    assert re.search(r"step-5\.html", page.url)
+    assert page.get_by_test_id("error").inner_text() == "Say who approves. The name cannot be empty."
+    page.get_by_test_id("approver").fill("Ada Quill")
+    page.get_by_test_id("confirm-month").fill("2026-1")
+    approve.click()
+    assert re.search(r"step-5\.html", page.url)
+    assert page.get_by_test_id("error").inner_text() == "To approve, type the month exactly: 2026-12"
+    assert page.get_by_test_id("error").count() == 1                                    # one message at a time
+    page.get_by_test_id("confirm-month").fill("2026-12")
+    approve.click()
+    page.wait_for_url(re.compile(r"step-6\.html"))
+    page.close()
+
+
+@pytest.mark.parametrize("size", ["laptop", "phone"])
+def test_the_typed_name_is_on_step_6_and_on_the_receipt_as_text(browser, folder, size):
+    page = open_page(browser, folder, "step-5.html", size, [])
+    name = "Ada <b>Quill</b>"
+    page.get_by_test_id("approver").fill(name)
+    page.get_by_test_id("confirm-month").fill("2026-12")
+    page.get_by_test_id("approve-button").click()
+    page.wait_for_url(re.compile(r"step-6\.html"))
+    assert f"Approved by {name} at" in page.get_by_test_id("approved-by").inner_text()
+    assert page.locator("[data-testid=approved-by] b").count() == 0                       # text, not markup
+    page.get_by_test_id("receipt-link").click()
+    page.wait_for_url(re.compile(r"step-7\.html"))
+    assert name in page.inner_text("main")
+    page.get_by_test_id("walk-next").click()
+    page.wait_for_url(re.compile(r"step-8\.html"))
+    assert name in page.inner_text("main")
+    page.close()
+
+
+@pytest.mark.parametrize("size", ["laptop", "phone"])
+def test_the_link_in_the_banner_goes_to_the_approval_box(browser, folder, size):
+    page = open_page(browser, folder, "step-5.html", size, [])
+    page.get_by_test_id("walk-go").click()
+    assert page.url.endswith("#approve-h")
+    box = page.get_by_test_id("approver").bounding_box()
+    assert box and 0 <= box["y"] < SIZES[size][1], box                                      # the name box is on the screen after the jump
+    page.close()
+
+
+@pytest.mark.parametrize("size", ["laptop", "phone"])
+def test_the_day_never_goes_back_from_step_to_step(browser, folder, size):
+    """63 hours to the lock on every step up to the filing, then the lock: the clock only moves forward."""
+    page = open_page(browser, folder, "index.html", size, [])
+    seen = []
+    for n in range(1, 10):
+        text = page.inner_text("main")
+        hours = re.search(r"(\d+) hours to the lock", text)
+        seen.append(int(hours.group(1)) if hours else 0)           # 0 once the month is locked
+        if n == 9:
+            break
+        if n == 5:
+            page.get_by_test_id("approver").fill("Pat Owner")
+            page.get_by_test_id("confirm-month").fill("2026-12")
+            page.get_by_test_id("approve-button").click()
+        else:
+            page.get_by_test_id("walk-next").click()
+        page.wait_for_load_state("load")
+    assert seen == sorted(seen, reverse=True), seen
     page.close()

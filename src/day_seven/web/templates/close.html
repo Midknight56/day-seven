@@ -4,8 +4,15 @@
 <div class="layout">
 <div class="main">
   {% include "_days.html" %}
-  {% if close.note %}<p class="muted note">{{ close.note }}</p>{% endif %}
-  {% if missed_text %}<div class="banner" data-testid="missed-text">{{ missed_text }}</div>{% endif %}
+  {% if close.note %}<p class="muted note">{{ close.note|mask_text }}</p>{% endif %}
+  {% if missed_text %}<div class="banner" data-testid="missed-text">{{ missed_text|mask_text }}</div>{% endif %}
+  {% if close.state == "needs_repair" %}
+  <div class="banner" data-testid="repair">
+    <p>AWS refused some rows. Nothing else is lost: the rows that were taken stay taken.</p>
+    <ul>{% for r in rows if r.error_code %}<li data-testid="repair-{{ r.entity_id }}">{{ r.customer_name or r.entity_id }}: <strong>{{ r.error_code }}</strong>{% if r.error_message %} {{ r.error_message|mask_text }}{% endif %}</li>{% endfor %}</ul>
+    <p>Fix the cause, then build the close again from the <a href="/">months page</a>, check it and send it for approval again.</p>
+  </div>
+  {% endif %}
 
   <section class="card" aria-labelledby="rows-h" data-testid="shares-card">
     <h2 id="rows-h">Shares</h2>
@@ -16,7 +23,7 @@
       <tbody>
       {% for r in rows %}
       <tr data-testid="row-{{ r.entity_id }}-{{ r.customer_account[-4:] }}">
-        <td data-label="Customer">{{ r.customer_name or r.entity_id }}<br><span class="muted">{{ r.entity_id }}{% if r.manual %} · set by hand: {{ r.manual_note }}{% endif %}</span></td>
+        <td data-label="Customer">{{ r.customer_name or r.entity_id }}<br><span class="muted">{{ r.entity_id }}{% if r.manual %} · set by hand: {{ r.manual_note|mask_text }}{% endif %}</span></td>
         <td data-label="AWS account">{{ r.customer_account|mask }}</td>
         <td data-label="Usage USD" class="num">{{ r.usage_usd|money }}</td>
         <td data-label="Share %" class="num">{{ r.percent_text or "needs a share" }}</td>
@@ -25,33 +32,85 @@
         <td data-label="Status">{{ r.status }}{% if r.error_code %}<br><span class="badge bad">{{ r.error_code }}</span>{% endif %}</td>
       </tr>
       {% endfor %}
-      <tr class="total"><td data-label="">Total</td><td data-label=""></td><td data-label="Usage USD" class="num" data-testid="total-usage">{{ close.total_usage_usd|money }}</td>
+      {% if no_deal_usd %}
+      <tr data-testid="row-no-deal">
+        <td data-label="Customer" colspan="2"><div>Usage with no deal<br><span class="muted">Shared costs, or a customer with no deal. No share is filed for it.</span>
+          {% if no_deal_lines %}<ul class="nodeal" data-testid="nodeal-list">{% for l in no_deal_lines %}
+            <li data-testid="nodeal-{{ l.key }}">{{ l.name|mask_text }} <span class="muted">{{ l.masked }} · {{ l.amount|money }}</span>
+              {% if l.waiting %}<p class="muted" data-testid="draft-waits">A draft waits for your decision <a href="#drafts">below.</a></p>{% else %}
+              <form method="post" action="/close/{{ month }}/draft" class="inline">
+                <input type="hidden" name="customer" value="{{ l.key }}">
+                <label>Industry<input type="text" name="industry" data-testid="draft-industry" placeholder="Retail" autocomplete="off"></label>
+                <label>Website<input type="text" name="website" data-testid="draft-website" placeholder="https://" autocomplete="off"></label>
+                <label>Country code<input type="text" name="country" data-testid="draft-country" placeholder="US" maxlength="2" autocomplete="off"></label>
+                <button type="submit" class="secondary" data-testid="draft-ask" {% if not agent_connected or l.waiting %}disabled{% endif %}>Ask the agent for a draft deal</button>
+                <span class="working">Asking. This can take a minute.</span>
+              </form>{% endif %}</li>{% endfor %}</ul>{% endif %}</div></td>
+        <td data-label="Usage USD" class="num">{{ no_deal_usd|money }}</td>
+        <td data-label="Share %" class="num">none</td>
+        <td data-label="Last month %" class="num"></td>
+        <td data-label="Change"></td>
+        <td data-label="Status">not filed</td>
+      </tr>
+      {% endif %}
+      <tr class="total"><td data-label="">Total</td><td></td><td data-label="Usage USD" class="num" data-testid="total-usage">{{ close.total_usage_usd|money }}</td>
         <td data-label="Shares" class="num" data-testid="total-share">{{ total_share }}</td><td></td><td></td><td></td></tr>
       </tbody>
     </table>
     {% if unattributed.startswith("-") %}<p data-testid="unattributed-line">Over 100 percent by <strong data-testid="unattributed">{{ unattributed[1:] }}</strong>. AWS would refuse this.</p>{% else %}<p data-testid="unattributed-line">Not attributed: <strong data-testid="unattributed">{{ unattributed }}</strong> percent. <span class="muted">That is overhead and usage that belongs to no deal.</span></p>{% endif %}
     {% else %}
-    <div class="empty" data-testid="empty">{{ empty_text or "This close has no rows." }}</div>
+    <div class="empty" data-testid="empty">{{ (empty_text or "This close has no rows.")|mask_text }}</div>
     {% endif %}
   </section>
+
+  {% if drafts %}
+  <section class="card" id="drafts" aria-labelledby="draft-h" data-testid="draft-cards">
+    <h2 id="draft-h">Draft deals</h2>
+    <p class="muted">The agent asks to write a draft deal for a customer that has usage and no deal. Nothing is written until a named person decides.</p>
+    {% for d in drafts %}
+    <div class="draft" data-testid="draft-{{ d.id }}">
+      <h3>{{ d.customer|mask_text }} <span class="muted">{{ d.account }}</span></h3>
+      <p class="label-agent">Written by the AWS agent. Check it.</p>
+      <table class="ledger fields" data-testid="draft-fields-{{ d.id }}"><thead><tr><th>Field</th><th>What it wants to write</th></tr></thead>
+        <tbody>{% for path, value in d.fields_plain %}<tr><td data-label="Field">{{ path }}</td><td data-label="What it wants to write">{{ value }}</td></tr>{% endfor %}</tbody></table>
+      {% if d.state == "pending" %}
+      <form method="post" action="/close/{{ month }}/draft/{{ d.id }}/decide" class="stack" data-testid="draft-form">
+        <label>Your name<input type="text" name="by" data-testid="draft-by" autocomplete="name" required></label>
+        <label>To change it, say what to change in one line<input type="text" name="message" data-testid="draft-change-text" autocomplete="off"></label>
+        <div class="actions">
+          <button type="submit" name="decision" value="approve" data-testid="draft-approve">Approve</button>
+          <button type="submit" name="decision" value="reject" class="secondary" data-testid="draft-reject">Reject</button>
+          <button type="submit" name="decision" value="change" class="secondary" data-testid="draft-change">Change</button>
+          <span class="working">Sending your decision. This can take a minute.</span>
+        </div>
+      </form>
+      {% else %}
+      <p data-testid="draft-decided">This draft was {{ d.said }} by {{ d.decided_by }} at {{ d.decided_utc[:16].replace("T", " ") }} UTC.{% if d.message %} The change asked for: {{ d.message }}{% endif %}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% for n in draft_answers %}<div class="agent-answer"><p class="label-agent">Written by the AWS agent. Check it.</p><div class="agent-text">{{ n.text|agent_html }}</div></div>{% endfor %}
+  </section>
+  {% endif %}
 
   <div class="trio" data-testid="trio">
     <section class="card" aria-labelledby="find-h" data-testid="card-findings">
       <h2 id="find-h">Findings</h2>
       {% if findings %}
+      <p class="muted" data-testid="checks-summary">{{ checks_ran }} checks ran. {{ checks_found }} found something.</p>
       <ul class="findings" data-testid="findings">
-        {% for f in findings %}<li data-testid="finding-{{ f.code }}"><span class="badge bad">{{ f.code }}</span> {{ f.message }}</li>{% endfor %}
+        {% for f in findings %}<li data-testid="finding-{{ f.code }}"><span class="badge bad">{{ f.code }}</span> {{ f.message|mask_text }}</li>{% endfor %}
       </ul>
       {% elif close.state in ("sheet_built",) %}
       <div class="empty" data-testid="not-checked">Not checked yet. Use the Check this close button in the Next step card.</div>
       {% else %}
-      <p data-testid="no-findings">No findings.</p>
+      <p data-testid="no-findings">{% if checks_ran %}{{ checks_ran }} checks ran. None found anything.{% else %}No findings.{% endif %}</p>
       {% endif %}
     </section>
 
     <section class="card" id="agent" aria-labelledby="agent-h" data-testid="agent-panel">
       <h2 id="agent-h">AWS agent</h2>
-      <p class="muted lede">The AWS Partner Central agent gives a second opinion. It never decides a row. Our own numbers come from the API.</p>
+      <p class="muted lede">The AWS Partner Central agent gives a second opinion. It never decides a row. Day Seven's own numbers never come from the agent.</p>
       <div class="agent-answers">
       {% for title, note, step, button in (("Is the account ready for Revenue Measurement?", ready_note, "ready", "Ask if it is ready"), ("Cross-check of this close", cross_note, "crosscheck", "Ask for a cross-check")) %}
       <div class="agent-answer" data-testid="agent-{{ step }}">
@@ -79,7 +138,7 @@
         <form method="post" action="/close/{{ month }}/check" data-testid="check-form"><button type="submit" class="secondary" data-testid="check-button">Check this close</button><span class="working">Checking…</span></form>
         <form method="post" action="/close/{{ month }}/send" data-testid="send-form"><button type="submit" data-testid="send-button" {% if close.state != "checked" %}disabled{% endif %}>Send for approval</button><span class="working">Sending…</span></form>
       </div>
-      <p class="muted" data-testid="next-help">{% if close.state == "sheet_built" %}{% if blocked %}A finding blocks this close. Fix it, build again and check again.{% else %}Check the close first. Sending opens after a check with no blocking finding.{% endif %}{% elif close.state == "checked" %}The check found nothing that blocks. Send it for approval.{% else %}It is waiting for approval in the approval card.{% endif %}</p>
+      <p class="muted" data-testid="next-help">{% if close.state == "sheet_built" %}{% if blocked %}A finding blocks this close. Change the share in the close workbook (export it, edit the share, import it back) or build again from a corrected usage file on the Months page. Then check again.{% else %}Check the close first. Sending opens after a check with no blocking finding.{% endif %}{% elif close.state == "checked" %}The check found nothing that blocks. Send it for approval.{% else %}It is waiting for approval in the approval card.{% endif %}</p>
     </section>
     {% endif %}
   </div>
@@ -92,10 +151,10 @@
     <p class="cert-sub">{% if lock.locked %}AWS locked this month at the end of Day 7.{% else %}This month will lock at the end of Day 7.{% endif %}</p>
     {% if close.state in ("sheet_built", "checked", "awaiting_approval") %}
     <h3 id="approve-h">Approve</h3>
-    {% if blocked %}<p class="banner" data-testid="blocked">Approve is off while a finding blocks it. Fix the finding, build again and check again.</p>{% endif %}
+    {% if blocked %}<p class="banner" data-testid="blocked">Approve is off while a finding blocks it. Change the share in the close workbook, or build again from a corrected usage file on the Months page. Then check again.</p>{% endif %}
     <form class="stack" method="post" action="/close/{{ month }}/approve" data-testid="approve-form">
-      <label>Your name<input type="text" name="approver" data-testid="approver" autocomplete="name" required></label>
-      <label>Type the month to confirm ({{ month }})<input type="text" name="confirm_month" data-testid="confirm-month" autocomplete="off" required></label>
+      <label>Your name<input type="text" name="approver" data-testid="approver" autocomplete="name" required {% if not can_approve %}disabled{% endif %}></label>
+      <label>Type the month to confirm ({{ month }})<input type="text" name="confirm_month" data-testid="confirm-month" autocomplete="off" required {% if not can_approve %}disabled{% endif %}></label>
       <div class="actions"><button type="submit" data-testid="approve-button" {% if not can_approve %}disabled{% endif %}>Approve</button><span class="working">Working…</span></div>
     </form>
     {% if close.state == "awaiting_approval" %}
@@ -109,6 +168,11 @@
     {% elif close.approved_by %}
     <h3>Approval</h3>
     <p data-testid="approved-by">Approved by {{ close.approved_by }} at {{ close.approved_utc[:16].replace("T", " ") }} UTC.</p>
+    {% if close.state == "approved" %}
+    <form method="post" action="/close/{{ month }}/file" data-testid="file-form">
+      <div class="actions"><button type="submit" data-testid="file-button">File the shares</button><span class="working">Filing. AWS takes up to 250 shares in one batch.</span></div>
+    </form>
+    {% endif %}
     {% endif %}
     {% if close.state in ("filed", "sealed") %}<p><a class="button" href="/receipt/{{ month }}" data-testid="receipt-link">Open the receipt</a></p>{% endif %}
   </div>

@@ -1,4 +1,4 @@
-"""Checks that run before any AWS call, and the verdict we expect from AWS for each row.
+"""Checks that run before anything is filed (they read from AWS first), and the verdict we expect from AWS for each row.
 
 Each finding has a code, the row, and a plain sentence. Every finding blocks approval.
 """

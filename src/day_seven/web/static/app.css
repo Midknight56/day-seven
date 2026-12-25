@@ -140,6 +140,7 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 input[type=text] { padding: 8px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: var(--field); font: inherit; color: var(--ink); width: 100%; }
 button, .button { padding: 8px 16px; border: 2px solid var(--ink); border-radius: var(--radius-sm); background: var(--ink); color: var(--on-ink); font: inherit; font-weight: 600; cursor: pointer; margin: 0; }
 button.secondary { background: var(--card); color: var(--ink); }
+input[type=text]:disabled, select:disabled { background: var(--off-bg); border-color: var(--off-edge); color: var(--off-text); cursor: not-allowed; }
 button:disabled { background: var(--off-bg); border-color: var(--off-edge); color: var(--off-text); cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
 .banner { padding: 12px; border: 2px solid var(--flag-edge); border-radius: var(--radius-sm); color: var(--flag); background: var(--flag-bg); margin-bottom: 12px; }
@@ -179,10 +180,12 @@ input[type=file] { padding: 8px 0; min-height: 44px; font: inherit; max-width: 1
   .days { gap: 4px; }
   .day-box { height: 76px; padding: 4px 2px; gap: 0; border-radius: var(--radius); }
   .day-num { font-size: 28px; }
-  .day-mark { position: static; transform: none; border: 0; padding: 0; order: 2; font-size: 10px; letter-spacing: .05em; }
+  .day-mark { position: static; transform: none; border: 0; padding: 0; order: 2; font-size: 10px; letter-spacing: 0; }
   .day-cap { font-size: 10px; line-height: 14px; letter-spacing: 0; order: 3; }
   .day-box[data-state="done"] .day-cap { display: none; }
-  .day-box[data-state="today"] .day-cap { padding: 0 6px; font-size: 10px; letter-spacing: .04em; }
+  .day-box[data-state="today"] .day-cap { padding: 0 2px; font-size: 10px; letter-spacing: 0; }
+  /* "Upcoming" is left off on a phone: the number and the dashed faded tile already say it, and the word does not fit a tile at 360 px (the counter is one picture for a screen reader) */
+  .day-box[data-state="empty"] .day-cap { display: none; }
   .countdown { font-size: 18px; }
   table.ledger, table.ledger tbody, table.ledger tr, table.ledger td { display: block; width: 100%; }
   table.ledger thead { display: none; }
@@ -190,6 +193,8 @@ input[type=file] { padding: 8px 0; min-height: 44px; font: inherit; max-width: 1
   table.ledger td { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--card-edge); text-align: right; }
   table.ledger td::before { content: attr(data-label); font-weight: 700; text-align: left; }
   table.ledger tr.total td { border-top: 1px solid var(--card-edge); }
+  table.ledger td[data-label=""]::before { display: none; }
+  table.ledger tr.total td:first-child { justify-content: flex-start; text-align: left; }
   .actions { flex-direction: column; align-items: stretch; }
   table.ledger td:empty { display: none; }
   .cert-frame { padding: 24px 16px 16px; }
@@ -201,3 +206,19 @@ input[type=file] { padding: 8px 0; min-height: 44px; font: inherit; max-width: 1
 .agent-answer h3 { font-size: 16px; }
 .agent-answer .empty { padding: 8px 12px; background: var(--card); }
 .agent-answer form.stack { margin: 8px 0 0; }
+
+/* the customers with no deal, and the draft deals the agent asks to write */
+.nodeal { list-style: none; margin: 12px 0 0; padding: 0; }
+.nodeal li { margin: 0 0 12px; }
+form.inline { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 8px 0 0; }
+form.inline label { flex: 1 1 140px; }
+.draft { border-top: 1px solid var(--card-edge); padding-top: 12px; margin-top: 12px; }
+.draft h3 { margin: 0 0 4px; }
+@media (max-width: 640px) {
+  /* a draft's fields on a phone: the field and its value on one line */
+  table.ledger.fields tr { display: flex; justify-content: space-between; gap: 12px; padding: 4px 8px; }
+  table.ledger.fields td { display: block; width: auto; border: 0; padding: 4px 0; }
+  table.ledger.fields td::before { display: none; }
+  table.ledger.fields td:last-child { text-align: right; overflow-wrap: anywhere; }
+  table.ledger.fields td:first-child { white-space: nowrap; }
+}

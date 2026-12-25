@@ -143,7 +143,7 @@ def main() -> int:
     OUT.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for c in result["checks"]:
         print(f"{c['status']:10} {c['case']:30} {c['predicted']:24} {c['why']}")
-    print(f"{result['matched']} matched, {result['refused']} no answer in the guide, {result['wrong']} wrong, of {result['total']}. "
+    print(f"{result['matched']} matched, {result['refused']} no answer in the guide, {result['wrong']} wrong (the guide says something else), of {result['total']}. "
           f"Written to drill/outside-check.json")
     return 1 if result["unreadable"] else 0
 

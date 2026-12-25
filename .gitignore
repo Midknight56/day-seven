@@ -37,6 +37,3 @@ playwright-report/
 *.xlsx
 inbox/
 try-it/
-
-# Names the film covers (see docs/film/NOTES.md)
-.cover-names

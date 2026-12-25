@@ -1,0 +1,133 @@
+{
+  "earlier_tries": [
+    {
+      "messages": 1,
+      "what_happened": "Asked with the short message. The agent answered with questions (use its web search findings? which target close date? is the US$50.00 spend or past usage?) and asked for no approval, so nothing could be decided."
+    },
+    {
+      "messages": 1,
+      "what_happened": "Asked again with the target close date and the meaning of the usage. The agent still needed three facts that only a person knows: the industry, the website and the country code of the new customer. The ask form and the command now take them."
+    }
+  ],
+  "catalog": "Sandbox",
+  "customer_asked_for": "Quillmoor Pantry Supply",
+  "month": "2026-12",
+  "steps": [
+    {
+      "step": "ask",
+      "requests_waiting": 1,
+      "messages_sent": 1,
+      "agent_text": "Onboarding is incomplete, but the request is about an opportunity, which the opportunity agent owns. I'm routing it there.",
+      "request": [
+        {
+          "tool": "opportunity_creator",
+          "fields": [
+            [
+              "payload / Customer / Account / CompanyName",
+              "Quillmoor Pantry Supply"
+            ],
+            [
+              "payload / Customer / Account / Industry",
+              "Wholesale and Distribution"
+            ],
+            [
+              "payload / Customer / Account / WebsiteUrl",
+              "https://example.com"
+            ],
+            [
+              "payload / Customer / Account / AwsAccountId",
+              "7777\u2022\u2022\u2022\u20222222"
+            ],
+            [
+              "payload / Customer / Account / Address / CountryCode",
+              "US"
+            ],
+            [
+              "payload / LifeCycle / TargetCloseDate",
+              "2027-01-31"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "step": "approve",
+      "decided_by": "Pat Owner",
+      "agent_status": "complete",
+      "answer": "**Draft Created**\n\n**Summary:**\n- **Link:** https://us-east-1.console.aws.amazon.com/partnercentral/opportunities/create/O16607302\n- **Company:** Quillmoor Pantry Supply\n- **Country:** US\n- **Industry:** Wholesale and Distribution\n- **Website:** https://example.com\n- **AWS Account ID:** 7777\u2022\u2022\u2022\u20222222\n- **Target Close Date:** 2027-01-31\n- **Status:** Pending Submission\n\nThe draft is saved and has not been submitted to AWS.",
+      "new_requests": 0,
+      "messages_sent": 2
+    }
+  ],
+  "opportunity_read_back": [
+    {
+      "Catalog": "Sandbox",
+      "NationalSecurity": "No",
+      "Customer": {
+        "Account": {
+          "Industry": "Wholesale and Distribution",
+          "CompanyName": "Quillmoor Pantry Supply",
+          "WebsiteUrl": "https://example.com",
+          "AwsAccountId": "7777\u2022\u2022\u2022\u20222222",
+          "Address": {
+            "CountryCode": "US"
+          }
+        },
+        "Contacts": []
+      },
+      "Project": {
+        "ExpectedCustomerSpend": []
+      },
+      "OpportunityType": "Net New Business",
+      "Marketing": {
+        "Source": "None"
+      },
+      "Id": "O16607302",
+      "Arn": "arn:aws:partnercentral:us-east-1:2365\u2022\u2022\u2022\u20223393:catalog/Sandbox/opportunity/O16607302",
+      "LastModifiedDate": "2026-12-25 08:13:13.411000+00:00",
+      "CreatedDate": "2026-12-25 08:13:13+00:00",
+      "RelatedEntityIdentifiers": {
+        "AwsMarketplaceOffers": [],
+        "AwsMarketplaceOfferSets": [],
+        "Solutions": [],
+        "AwsProducts": [],
+        "AwsMarketplaceSolutions": [],
+        "AwsMarketplaceProducts": []
+      },
+      "LifeCycle": {
+        "Stage": "Prospect",
+        "TargetCloseDate": "2027-01-31",
+        "ReviewStatus": "Pending Submission"
+      },
+      "OpportunityTeam": [
+        {
+          "Email": "[removed]",
+          "FirstName": "[removed]",
+          "LastName": "[removed]",
+          "BusinessTitle": "OpportunityOwner"
+        }
+      ]
+    }
+  ],
+  "retired": {
+    "id": "O16607302",
+    "steps": [
+      "title and problem filled in (the service wants both before any other change)"
+    ],
+    "closed": [
+      {
+        "id": "O16607302",
+        "stage_before": "Prospect",
+        "review_before": "Pending Submission",
+        "steps": [
+          "approve",
+          "close"
+        ],
+        "closed": true
+      }
+    ]
+  },
+  "agent_messages_sent_this_run": 2,
+  "agent_messages_sent_in_total": 4,
+  "note_on_people": "AWS adds the account owner to every deal. Their name and email are removed from this record."
+}

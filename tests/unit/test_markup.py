@@ -61,6 +61,9 @@ def test_long_answers_show_the_first_lines_and_a_show_all_control():
     visible = out.split("<details")[0]
     assert "line 0" in visible and "line 29" not in visible
     assert "line 29" in out
+    assert "Show all (22 more lines)" in out                       # the plural for many
+    one = html("\n\n".join(f"line {i}" for i in range(9)))        # nine lines, eight shown: one is folded
+    assert "Show all (1 more line)" in one and "1 more lines" not in one
 
 
 def test_short_answers_have_no_show_all():

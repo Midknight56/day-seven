@@ -2,6 +2,13 @@
 document.addEventListener("submit", function (event) {
   var form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
+  // A button that is switched off sends nothing, so the button that was pressed (its name and value) goes along as a hidden field.
+  var pressed = event.submitter;
+  if (pressed && pressed.name) {
+    var carry = document.createElement("input");
+    carry.type = "hidden"; carry.name = pressed.name; carry.value = pressed.value;
+    form.appendChild(carry);
+  }
   form.classList.add("busy");
   form.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = true; });
 });

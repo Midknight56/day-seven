@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import ctypes
+import re
 import socket
+import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -16,14 +20,37 @@ from day_seven.web.app import create_app
 VIEWPORTS = {"laptop": (1366, 768), "desktop": (1920, 1080), "phone": (390, 844)}
 
 
+def meminfo_gb(text: str) -> float:
+    """Linux: the MemAvailable line of /proc/meminfo, in gigabytes."""
+    for line in text.splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024 / 2**30
+    raise ValueError("no MemAvailable line")
+
+
+def vm_stat_gb(text: str) -> float:
+    """macOS: free, inactive and speculative pages from `vm_stat`, in gigabytes."""
+    page = int(re.search(r"page size of (\d+) bytes", text).group(1))
+    pages = sum(int(m.group(1)) for m in re.finditer(r"Pages (?:free|inactive|speculative):\s+(\d+)\.", text))
+    return pages * page / 2**30
+
+
 def free_gb() -> float:
-    class Mem(ctypes.Structure):
-        _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong), ("avail", ctypes.c_ulonglong),
-                    ("tp", ctypes.c_ulonglong), ("ap", ctypes.c_ulonglong), ("tv", ctypes.c_ulonglong), ("av", ctypes.c_ulonglong),
-                    ("ext", ctypes.c_ulonglong)]
-    m = Mem(); m.l = ctypes.sizeof(Mem)
-    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
-    return m.avail / 2**30
+    """Free memory in gigabytes. When this machine cannot say, answer infinity: the tests then run."""
+    try:
+        if sys.platform == "win32":
+            class Mem(ctypes.Structure):
+                _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong), ("avail", ctypes.c_ulonglong),
+                            ("tp", ctypes.c_ulonglong), ("ap", ctypes.c_ulonglong), ("tv", ctypes.c_ulonglong), ("av", ctypes.c_ulonglong),
+                            ("ext", ctypes.c_ulonglong)]
+            m = Mem(); m.l = ctypes.sizeof(Mem)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return float(m.avail / 2**30)
+        if sys.platform == "darwin":
+            return float(vm_stat_gb(subprocess.run(["vm_stat"], capture_output=True, text=True, check=True).stdout))
+        return float(meminfo_gb(Path("/proc/meminfo").read_text(encoding="utf-8")))
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return float("inf")
 
 
 @pytest.fixture(scope="session")
@@ -56,7 +83,10 @@ def serve(tmp_path):
 
     def start(scenario: str) -> Served:
         ctx = demo.build_world(tmp_path / scenario, demo.ManualClock(datetime(2026, 12, 3, 12, tzinfo=timezone.utc)))
-        demo.seed_scenario(ctx, scenario)
+        if scenario == "none":                      # no close yet: only the clock of day 5
+            ctx.now.t = datetime(2027, 1, 5, 9, tzinfo=timezone.utc)
+        else:
+            demo.seed_scenario(ctx, scenario)
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
         server = uvicorn.Server(uvicorn.Config(create_app(ctx, port=port), host="127.0.0.1", port=port, log_level="warning"))

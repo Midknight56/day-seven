@@ -14,7 +14,7 @@
     <p class="brand-sub" data-testid="brand-sub">Cloud Partner Ledger</p>
   </div>
   <div class="top-right">
-    {% if close_month %}{% if close_link %}<a class="close-chip" href="{{ close_link }}" data-testid="close-month">Close for {{ close_month }}</a>{% else %}<span class="close-chip" data-testid="close-month">Close for {{ close_month }}</span>{% endif %}{% endif %}
+    {% if close_month %}{% if close_link %}<a class="close-chip" href="{{ close_link }}" data-testid="close-month">Close for {{ close_month }}</a>{% else %}<a class="close-chip" href="{{ '#build-h' if build_here else '/#build-h' }}" data-testid="close-month">Close for {{ close_month }}</a>{% endif %}{% endif %}
     <nav aria-label="Pages"><a href="/" data-testid="nav-home"{% if nav == "months" %} aria-current="page"{% endif %}>Months</a><a href="/drill" data-testid="nav-drill"{% if nav == "drill" %} aria-current="page"{% endif %}>Drill</a></nav>
   </div>
 </header>

@@ -20,21 +20,24 @@ sys.path.insert(0, str(ROOT / "src"))
 WEB = ROOT / "src" / "day_seven" / "web"
 MONTH = "2026-12"
 PORT = 8766
+REPO_URL = "https://github.com/Midknight56/day-seven"
+WALK_DAY = datetime(2027, 1, 5, 9, 0, tzinfo=timezone.utc)      # one clock: day 5, until the month is filed
+SAMPLE_FILE = "usage-2026-12.csv"
 
 # step, file, scenario, extra, path, primary form (a fragment of its action), words of the walk
 STEPS = [
     (1, "index.html", "none", None, "/", "/build",
      "It is day 5 of 7. Last month has no close yet, and the page counts the hours to the lock. Press Build the close."),
     (2, "step-2.html", "built", None, f"/close/{MONTH}", "/check",
-     "The sheet is built: a share for each customer, worked out to the cent. Then one share is changed by hand to 65 percent. Press Check this close."),
+     "The sheet is built: a share for each customer, to a hundredth of a percent. Then a person exports the sheet as a workbook (dayseven sheet export 2026-12 close.xlsx), types 65 percent for one share and reads it back (dayseven sheet import 2026-12 close.xlsx). Press Check this close."),
     (3, "step-3.html", "cap", None, f"/close/{MONTH}", "/check",
      "The total is over 100 percent, so Approve stays off. The share is fixed in the sheet. Press Check this close again."),
     (4, "step-4.html", "built", "checked", f"/close/{MONTH}", "/send",
      "Eleven checks found nothing that blocks the close. Press Send for approval."),
     (5, "step-5.html", "day5", None, f"/close/{MONTH}", "/approve",
-     "The approval card waits for a named person, who types the month again. The name and the month are filled in here. Press Approve."),
+     "This step waits for a person. Type your name and the month 2026-12, then press Approve."),
     (6, "step-6.html", "filed", None, f"/close/{MONTH}", None,
-     "Day Seven files the shares in batches of 250 and reads each result. The seal reads FILED. Open the receipt."),
+     "Day Seven files the shares, up to 250 in one batch, and reads each result. The seal reads FILED. Open the receipt."),
     (7, "step-7.html", "filed", None, f"/receipt/{MONTH}", None,
      "The receipt lists each share, its evidence file and the time."),
     (8, "step-8.html", "sealed", None, f"/close/{MONTH}", None,
@@ -46,7 +49,7 @@ LAST = len(STEPS)
 EXTRA = [("drill.html", "day5", "/drill"), ("about.html", "day5", "/about")]
 NOTE = ('<section class="card about walk-about" aria-labelledby="walk-h" data-testid="walk-about"><h3 id="walk-h">About this page</h3>'
         "<p>This is a recorded walk through one month of Day Seven. It is not the running app. Every page here was saved from the app, "
-        "and the buttons that are not part of the walk are switched off. The full app, its code and its tests are in the repository.</p>"
+        "and the buttons that are not part of the walk are switched off. The full app, its code and its tests are in <a href=\"" + REPO_URL + "\">the repository</a>.</p>"
         "<p>The customer names on these pages are invented. Nothing on this page leaves your computer: it opens from its own files.</p>"
         '<p><a class="button" href="index.html" data-testid="walk-start">Start the walk</a></p></section>')
 
@@ -62,7 +65,42 @@ WALK_CSS = """
 .walk-nav a.next { background: var(--ink); color: var(--on-ink); }
 .walk-nav span.off { border-color: var(--off-edge); color: var(--off-text); background: var(--off-bg); }
 """
-WALK_JS = """// Show the whole name of a chosen file, and bring a page back from the browser's memory in its first state.
+WALK_JS = """// The approval step: no name, no approval. The messages are the app's own words. The name goes on the later pages as text, never as markup.
+function walkName() {
+  var asked = new URLSearchParams(location.search).get("approver");
+  var kept = null;
+  try { kept = sessionStorage.getItem("dayseven-approver"); } catch (e) { kept = null; }
+  return (asked || kept || "").slice(0, 60);
+}
+document.addEventListener("DOMContentLoaded", function () {
+  var name = walkName();
+  if (!name) return;
+  document.querySelectorAll("[data-walk-name]").forEach(function (node) { node.textContent = name; });   // textContent: a name is put in as text
+  document.querySelectorAll('a[href^="step-"]').forEach(function (link) {
+    if (link.getAttribute("href").indexOf("?") < 0) link.setAttribute("href", link.getAttribute("href") + "?approver=" + encodeURIComponent(name));
+  });
+});
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  if (!form.matches || !form.matches("form[data-walk-approve]")) return;
+  event.preventDefault();
+  var name = (form.querySelector("[name=approver]").value || "").trim().slice(0, 60);
+  var month = (form.querySelector("[name=confirm_month]").value || "").trim();
+  var wanted = form.getAttribute("data-walk-approve");
+  var message = !name ? "Say who approves. The name cannot be empty." : (month !== wanted ? "To approve, type the month exactly: " + wanted : "");
+  var old = document.querySelector("[data-testid=error]");
+  if (old) old.remove();
+  if (message) {
+    var banner = document.createElement("div");
+    banner.className = "banner"; banner.setAttribute("role", "alert"); banner.setAttribute("data-testid", "error");
+    banner.textContent = message;
+    form.parentNode.insertBefore(banner, form);
+    return;
+  }
+  try { sessionStorage.setItem("dayseven-approver", name); } catch (e) { /* the page address carries the name as well */ }
+  location.href = "step-6.html?approver=" + encodeURIComponent(name);
+});
+// Show the whole name of a chosen file, and bring a page back from the browser's memory in its first state.
 document.addEventListener("change", function (event) {
   var input = event.target;
   if (!(input instanceof HTMLInputElement) || !input.dataset.nameTarget) return;
@@ -81,9 +119,9 @@ def render(scenario: str, extra: str | None, path: str) -> str:
     root = Path(tempfile.mkdtemp(prefix="dayseven-tryit-"))
     ctx = demo.build_world(root, demo.ManualClock(datetime(2026, 12, 3, 12, tzinfo=timezone.utc)), showcase=True)
     if scenario == "none":
-        ctx.now.t = datetime(2027, 1, 5, 9, 0, tzinfo=timezone.utc)
+        ctx.now.t = WALK_DAY
     else:
-        demo.seed_scenario(ctx, scenario)
+        demo.seed_scenario(ctx, scenario, at=WALK_DAY)
     if extra == "checked":
         close.check(ctx, MONTH)
     drill = root / "drill"
@@ -134,6 +172,7 @@ def forms(html: str, step: int, primary: str | None, step_file: str) -> str:
 
     def one(m):
         attrs, inner = m.group(1), m.group(2)
+        inner = sample_file(inner)
         action = re.search(r'action="([^"]*)"', attrs).group(1)
         if primary and action.endswith(primary):
             attrs = re.sub(r'\s+enctype="[^"]*"', "", attrs)
@@ -142,19 +181,31 @@ def forms(html: str, step: int, primary: str | None, step_file: str) -> str:
             inner = re.sub(r"(<input\b[^>]*type=\"file\"[^>]*?)\s+required", r"\1", inner)
             if primary == "/build":       # the month and the kind of file are fixed for this walk
                 inner = re.sub(r'<(input|select)\b[^>]*data-testid="build-(?:month|kind)"[^>]*>', lambda t: disable(t.group(0)), inner)
-            if primary == "/approve":
-                inner = re.sub(r'(data-testid="approver")', r'value="Pat Owner" \1', inner)
-                inner = re.sub(r'(data-testid="confirm-month")', rf'value="{MONTH}" \1', inner)
+            if primary == "/approve":      # both boxes start empty: the page asks for a name and the month, and says why when they are wrong
+                inner = re.sub(r'(<input\b[^>]*data-testid="approver")', r'\1 placeholder="Your name"', inner)
+                inner = re.sub(r'(<input\b[^>]*data-testid="confirm-month")', rf'\1 placeholder="{MONTH}"', inner)
+                inner = re.sub(r'(<input\b[^>]*data-testid="(?:approver|confirm-month)"[^>]*?)\s+required', r"\1", inner)
+                attrs += f' data-walk-approve="{MONTH}"'
             return f"<form{attrs}>{inner}</form>"
         attrs = re.sub(r'method="post"', 'method="get"', re.sub(r'action="[^"]*"', 'action="#"', attrs))
         return f"<form{attrs}>{disable(inner)}</form>"
     return re.sub(r"<form\b([^>]*)>(.*?)</form>", one, html, flags=re.S)
 
 
+def sample_file(inner: str) -> str:
+    """The walk builds from the sample file, so the file box shows it as chosen and is closed (it would ignore any other file)."""
+    inner = re.sub(r'<input\b[^>]*type="file"[^>]*>',
+                   f'<input type="text" value="{SAMPLE_FILE}" data-testid="build-file" disabled title="The walk uses this file" readonly>', inner)
+    return re.sub(r'(<p[^>]*data-testid="file-name"[^>]*>)No file chosen\.', rf"\1Chosen: {SAMPLE_FILE}", inner)
+
+
 def bar(step: int, words: str) -> str:
     back = f'<a href="{STEPS[step - 2][1]}" data-testid="walk-back">Back</a>' if step > 1 else '<span class="off" aria-disabled="true">Back</span>'
-    nxt = (f'<a class="next" href="{STEPS[step][1]}" data-testid="walk-next">Next</a>' if step < LAST
-           else '<a class="next" href="index.html" data-testid="walk-next">Start again</a>')
+    if step == 5:       # this step waits for a person: no Next, one link that goes to the approval
+        nxt = '<a class="next" href="#approve-h" data-testid="walk-go">Go to the approval</a>'
+    else:
+        nxt = (f'<a class="next" href="{STEPS[step][1]}" data-testid="walk-next">Next</a>' if step < LAST
+               else '<a class="next" href="index.html" data-testid="walk-next">Start again</a>')
     return (f'<aside class="walk" aria-label="Recorded walk" data-testid="walk"><p><span class="count">Step {step} of {LAST}.</span> {words}</p>'
             f'<div class="walk-nav">{back}{nxt}</div></aside>')
 
@@ -163,6 +214,8 @@ def page(step: int, name: str, scenario: str, extra, path: str, primary, words: 
     html = render(scenario, extra, path)
     html = forms(html, step, primary, name)
     html = links(html, step)
+    if step >= 6:       # the name typed at step 5 is put on these pages by the script; "Pat Owner" is the recorded name until then
+        html = re.sub(r'(?<![\w"\'=])Pat Owner', '<span data-walk-name>Pat Owner</span>', html)
     html = html.replace("</header>", "</header>\n" + bar(step, words), 1)
     return html
 
@@ -171,7 +224,6 @@ def side_page(name: str, scenario: str, path: str) -> str:
     html = render(scenario, None, path)
     html = forms(html, 1, None, name)
     html = links(html, 1)
-    html = html.replace("Run on the kit stand in. Not run live.", "Run on a local copy of the service. Not run live.")
     if name == "about.html":
         html = html.replace("</section>\n</main>", "</section>\n" + NOTE + "\n</main>", 1) if "</section>\n</main>" in html else html.replace("</main>", NOTE + "</main>", 1)
     return html

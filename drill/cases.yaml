@@ -39,7 +39,7 @@
   stale_revision: true
   rows: [{deal: a, percent: "10.00"}]
 - id: rows-251
-  title: 251 rows, one more than a task takes
+  title: A close of 251 rows, one more than a task takes
   month: "2026-12"
   bulk: 251
 - id: update-without-allocation-id

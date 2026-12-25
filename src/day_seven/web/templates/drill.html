@@ -7,11 +7,11 @@
   <div class="empty" data-testid="empty">The drill has not run yet.</div>
   {% else %}
   <p class="countdown" data-testid="drill-count">{{ d.matched }} of {{ d.cases }} cases matched our prediction. {{ d.missed }} missed.</p>
-  <p class="muted" data-testid="drill-mode">Run on the {{ d.ran_on }}. Not run live.</p>
+  <p class="muted" data-testid="drill-mode">These cases ran on our stand in for AWS, not on AWS.</p>
   <table class="ledger" data-testid="drill-rows">
-    <thead><tr><th>Case</th><th>We predicted</th><th>AWS side said</th><th>Match</th></tr></thead>
+    <thead><tr><th>Case</th><th>We predicted</th><th>The stand in said</th><th>Match</th></tr></thead>
     <tbody>{% for r in d.results %}
-    <tr data-testid="case-{{ r.case }}"><td data-label="Case"><div class="case-cell">{{ r.title }}<br><span class="muted">{{ r.case }}</span></div></td><td data-label="We predicted">{{ r.predicted_verdict }}</td><td data-label="AWS side said">{{ r.actual_verdict }}</td>
+    <tr data-testid="case-{{ r.case }}"><td data-label="Case"><div class="case-cell">{{ r.title }}<br><span class="muted">{{ r.case }}</span></div></td><td data-label="We predicted">{{ r.predicted_verdict }}</td><td data-label="The stand in said"><div>{{ r.actual_verdict }}{% if r.stopped_by %}<br><span class="muted">In normal use Day Seven stops it first ({{ r.stopped_by|join(", ") }}).</span>{% endif %}</div></td>
     <td data-label="Match"><span class="badge {{ 'good' if r.match else 'bad' }}">{{ "match" if r.match else "miss" }}</span></td></tr>{% endfor %}</tbody>
   </table>
   {% endif %}

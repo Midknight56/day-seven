@@ -1,0 +1,13 @@
+{
+  "catalog": "Sandbox",
+  "month": "2026-12",
+  "step": "ready",
+  "answer_saved_utc": "2026-12-22T05:37:59.789247+00:00",
+  "asked": "Is this partner account ready for AWS Revenue Measurement? Say what is missing, if anything. Answer in plain text. Change nothing.",
+  "agent_text": "[our company name, covered] is not ready for AWS Revenue Measurement (previously PRM) yet, based on the checks I could run. I couldn't check the compliance verdict, so this is a partial assessment.\n\n**What I found**\n- **Marketplace listings:** I found 0 eligible listings in this account. I checked all six product types (AMI, Container, SaaS, Machine Learning, Data, and Professional Services), and every scan completed.\n- **Subsidiary account connections:** There are 0 active connections. No other AWS accounts are linked to this one for AWS Revenue Measurement.\n- **Product Code:** There is none to retrieve, because a Product Code comes from a Marketplace listing.\n\n**What I couldn't check**\n- **Compliance status:** I couldn't read it. The caller or role isn't authorized to perform partnercentral:GetPartnerReportingData. This doesn't mean the account is non-compliant. Ask your AWS account administrator to grant that permission, then ask me to re-check.\n\n**What is missing**\n1. **A Marketplace listing.** AWS Revenue Measurement tracking uses the listing's Product Code, so the listing comes first. If you don't have one, ask me \"Help me create a Marketplace listing.\"\n2. **A subsidiary account connection, if your listings are in another AWS account.** Connecting the account that holds them lets AWS Revenue Measurement track revenue from those listings. If that applies, ask me \"Help me set up a subsidiary account connection.\"\n3. **Tracking on the listing's Product Code.** This comes after the listing exists. AMI and Machine Learning products are measured automatically through AWS Marketplace Metering. SaaS, Container, Data, and Professional Services products need manual tracking.\n\nI made no changes to your account.\n\nYou can check your current AWS Revenue Measurement attribution status anytime at https://us-east-1.console.aws.amazon.com/partnercentral/analytics/attributed-revenue\n\nDo you have Marketplace listings in other AWS accounts?",
+  "covered": [
+    "our company name is covered: it is replaced by the words in square brackets, and no other word of the agent is changed",
+    "no account number appears in this answer"
+  ],
+  "agent_messages_sent": 1
+}

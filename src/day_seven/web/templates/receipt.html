@@ -8,21 +8,26 @@
   <div class="empty" data-testid="empty">This month is not filed yet, so there is no receipt.</div>
   {% else %}
   <p class="countdown cert-sub-big" data-testid="margin">Filed {{ r.margin_hours }} hours before the lock.</p>
-  <table class="ledger" data-testid="facts"><tbody>
-    <tr><td data-label="">Attribution</td><td data-label="">{{ r.attribution_id }} {{ r.attribution_name }}</td></tr>
-    <tr><td data-label="">Revision</td><td data-label="">{{ r.revision_before }} to {{ r.revision_after }}</td></tr>
-    <tr><td data-label="">Approved by</td><td data-label="">{{ r.approver }} at {{ r.approved_utc[:16].replace("T", " ") }} UTC</td></tr>
-    <tr><td data-label="">Filed</td><td data-label="">{{ r.filed_utc[:16].replace("T", " ") }} UTC</td></tr>
-    <tr><td data-label="">Lock</td><td data-label="">{{ r.lock_utc[:16].replace("T", " ") }} UTC</td></tr>
-    <tr><td data-label="">Tasks</td><td data-label="">{{ r.task_ids|join(", ") }}</td></tr>
+  <table class="ledger fields" data-testid="facts"><tbody>
+    <tr><td>Attribution</td><td>{{ r.attribution_id }} {{ r.attribution_name }}</td></tr>
+    <tr><td>Revision</td><td>{{ r.revision_before }} to {{ r.revision_after }}</td></tr>
+    <tr><td>Approved by</td><td>{{ r.approver }} at {{ r.approved_utc[:16].replace("T", " ") }} UTC</td></tr>
+    <tr><td>Filed</td><td>{{ r.filed_utc[:16].replace("T", " ") }} UTC</td></tr>
+    <tr><td>Lock</td><td>{{ r.lock_utc[:16].replace("T", " ") }} UTC</td></tr>
+    <tr><td>Tasks</td><td>{{ r.task_ids|join(", ") }}</td></tr>
   </tbody></table>
   <h3>Rows</h3>
   <table class="ledger" data-testid="receipt-rows">
     <thead><tr><th>Deal</th><th>Customer</th><th>AWS account</th><th class="num">Share %</th><th>Verdict</th></tr></thead>
     <tbody>{% for row in r.rows %}<tr><td data-label="Deal">{{ row.deal_id }}</td><td data-label="Customer">{{ row.customer }}</td><td data-label="AWS account">{{ row.account }}</td><td data-label="Share %" class="num">{{ row.percent }}</td><td data-label="Verdict">{{ row.verdict }}</td></tr>{% endfor %}</tbody>
   </table>
-  <h3>Evidence</h3>
-  {% for e in r.evidence %}<p><span class="muted">{{ e.file|basename }}</span><br>SHA-256 <code class="hash">{{ e.sha256 }}</code> · {{ e.rows }} rows</p>{% endfor %}
+  <h3 data-testid="evidence-head">Evidence</h3>
+  {% for e in r.evidence %}<p><span class="muted">{{ e.file|basename }}</span><br>SHA-256 <code class="hash">{{ e.sha256 }}</code> · {{ e.rows }} usage lines in the file</p>{% endfor %}
+  {% if r.drafts %}
+  <h3 data-testid="draft-head">Draft deals</h3>
+  <table class="ledger" data-testid="receipt-drafts"><thead><tr><th>Customer</th><th>AWS account</th><th>Decision</th><th>By</th><th>At (UTC)</th></tr></thead>
+    <tbody>{% for d in r.drafts %}<tr><td data-label="Customer">{{ d.customer|mask_text }}</td><td data-label="AWS account">{{ d.account }}</td><td data-label="Decision">{{ d.said }}{% if d.message %} ({{ d.message }}){% endif %}</td><td data-label="By">{{ d.decided_by or "no one yet" }}</td><td data-label="At (UTC)">{{ d.decided_utc[:16].replace("T", " ") }}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
   {% endif %}
 </div></div>
 {% endblock %}

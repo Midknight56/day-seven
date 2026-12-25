@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SIZES = {"desktop": (1440, 900), "phone": (390, 844)}
 LONG_READY = ("**What I found**\n- **Listings:** 0 found\n- **Subsidiary connections:** 0 found\n- No Product Code is attached.\n\n"
               "The account is not ready for Revenue Measurement yet.")
-LIVE = {"ran": 3, "skipped": 1, "matched": 1, "missed": 1, "results": [
+LAYOUT_TEST_ROWS_NOT_RESULTS = {     # made up, only to show how a skipped, stopped and missed case look on the drill page: layout test rows, not results
+    "_note": "layout test rows, not results","ran": 3, "skipped": 1, "matched": 1, "missed": 1, "results": [
     {"case": "a", "title": "Shares add up to 99.99 percent", "match": True, "predicted_verdict": "OK", "actual_verdict": "OK", "run_live": True},
     {"case": "b", "title": "A share of 0.00 percent", "match": False, "predicted_verdict": "OK", "actual_verdict": "INVALID_VALUE", "run_live": True},
     {"case": "c", "title": "Two deals on one account", "match": None, "error": "RuntimeError: the network dropped", "run_live": True},
@@ -71,7 +72,7 @@ def main() -> None:
     shutil.copy(ROOT / "drill" / "results.json", drill_dir / "results.json")
     live_dir = Path(tempfile.mkdtemp(prefix="dayseven-drill-live-"))
     shutil.copy(ROOT / "drill" / "results.json", live_dir / "results.json")
-    (live_dir / "results-live.json").write_text(json.dumps(LIVE), encoding="utf-8")
+    (live_dir / "results-live.json").write_text(json.dumps(LAYOUT_TEST_ROWS_NOT_RESULTS), encoding="utf-8")
     from day_seven import close
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--mute-audio"])

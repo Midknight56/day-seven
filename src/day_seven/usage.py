@@ -14,6 +14,19 @@ from .models import ACCOUNT, MONTH, OVERHEAD, UsageLine
 HEADER = ["month", "customer_aws_account_id", "customer_name", "amount_usd"]
 
 
+def open_source(path: Path | str, overhead_accounts: tuple[str, ...] = ()):
+    """The usage source for a file, with its layout read from the first line, as a person would: a Cost Explorer export starts with
+    "Linked account", a Day Seven file starts with its own header."""
+    with Path(path).open(newline="", encoding="utf-8-sig") as handle:
+        first = handle.readline().strip()
+    if first.startswith("Linked account"):
+        return CostExplorerCsv(path, overhead_accounts=overhead_accounts)
+    if first.replace(" ", "").lower().startswith(",".join(HEADER[:3])):
+        return TenantCsv(path)
+    raise ValueError(f"The first line of {Path(path).name} is not a layout Day Seven reads. It starts a Cost Explorer export with 'Linked account' "
+                     f"or a Day Seven file with '{','.join(HEADER)}'.")
+
+
 class TenantCsv:
     """Your own per customer usage. Header: month,customer_aws_account_id,customer_name,amount_usd."""
 

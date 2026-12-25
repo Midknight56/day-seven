@@ -35,7 +35,7 @@ def test_tile_check_catches_clipping_and_a_broken_row(browser, serve):
 def test_tile_check_catches_a_wrapped_word(browser, serve):
     s = serve("day5")
     page, _ = open_page(browser, s, "/close/2026-12", "phone")
-    page.add_style_tag(content=".day-box[data-state=empty] .day-cap { width: 20px !important; word-break: break-all }")
+    page.add_style_tag(content=".day-box[data-state=today] .day-cap { width: 20px !important; word-break: break-all }")
     assert any("wraps" in b or "sticks out" in b for b in page.evaluate(TILE_FIT))
     page.close()
 

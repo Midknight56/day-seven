@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 
 from botocore.exceptions import ClientError
 from pckit import clock, revenue
@@ -65,6 +66,24 @@ def _error_key(item: dict) -> Key:
 
 def _iso(value) -> str:
     return value.isoformat() if isinstance(value, datetime) else str(value or "")
+
+
+def _same_share(given, wanted) -> bool:
+    """42.8 and 42.80 are the same share: compare numbers, not text."""
+    try:
+        return wanted is not None and Decimal(str(given)) == Decimal(wanted)
+    except InvalidOperation:
+        return False
+
+
+def _already_there(entries: list[dict], row: RowDraft) -> bool:
+    """True when AWS holds this row's entry with the share we meant to send (and the status we meant to set)."""
+    want = "INACTIVE" if row.inactivate else "ACTIVE"
+    for e in entries:
+        if ((e["EntityType"], e["EntityIdentifier"], e["CustomerAwsAccountId"]) == row.key and e.get("Status") == want
+                and _same_share(e.get("RevenueSharePercent"), row.percent)):
+            return True
+    return False
 
 
 def submit(ctx: Context, month: str, rows: list[RowDraft], label: str = "Day Seven close") -> SubmitResult:
@@ -132,7 +151,16 @@ def submit(ctx: Context, month: str, rows: list[RowDraft], label: str = "Day Sev
                     # rows that had no error of their own were not applied either: send them once more
                 else:
                     ctx.sleep(WAITS[tries - 1])
-            pending = rest + transient_left
+            # AWS does not document whether a failed task applies its clean rows, so nothing is assumed: the month is read again, a row
+            # whose entry is there with the right share counts as filed, and only the rows that are not there are sent again.
+            again = rest + transient_left
+            if again:
+                entries = revenue_ops.month_entries(ctx, month)
+                for r in list(again):
+                    if _already_there(entries, r):
+                        result.outcomes[r.key] = Outcome("filed")
+                        again.remove(r)
+            pending = again
     result.revision_after = revenue_ops.latest_revision(ctx)
     return result
 

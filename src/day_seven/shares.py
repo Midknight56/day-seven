@@ -1,7 +1,7 @@
 """The share method. Exact fractions, no float.
 
-For each row: raw = usage * 100 / total. Cut to 2 decimals. Then the cents that the cut lost, taken over all
-rows together (sum of raw, cut to 2 decimals, minus the sum of the cut values), go one cent at a time to the
+For each row: raw = usage * 100 / total. Cut to 2 decimals. Then the hundredths of a percent that the cut lost, taken over all
+rows together (sum of raw, cut to 2 decimals, minus the sum of the cut values), go one hundredth at a time to the
 rows with the largest leftover. Ties go to the lower deal id. Overhead and unmatched use stay unattributed.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ from fractions import Fraction
 
 from .models import Key
 
-CENT = Fraction(1, 100)
+HUNDREDTH = Fraction(1, 100)
 
 
 def _floor2(value: Fraction) -> Fraction:
@@ -19,8 +19,8 @@ def _floor2(value: Fraction) -> Fraction:
 
 
 def _text(value: Fraction) -> str:
-    cents = int(value * 100)
-    return f"{cents // 100}.{cents % 100:02d}"
+    hundredths = int(value * 100)
+    return f"{hundredths // 100}.{hundredths % 100:02d}"
 
 
 def compute(rows: list[tuple[Key, Decimal]], total: Decimal) -> dict[Key, str]:
@@ -39,10 +39,10 @@ def compute(rows: list[tuple[Key, Decimal]], total: Decimal) -> dict[Key, str]:
     floor = {key: _floor2(value) for key, value in raw.items()}
     rest = {key: raw[key] - floor[key] for key in raw}
     target = _floor2(sum(raw.values(), Fraction(0)))
-    cents = int((target - sum(floor.values(), Fraction(0))) * 100)
+    spare = int((target - sum(floor.values(), Fraction(0))) * 100)
     order = sorted(raw, key=lambda k: (-rest[k], k[1], k[2], k[0]))
-    for key in order[:cents]:
-        floor[key] += CENT
+    for key in order[:spare]:
+        floor[key] += HUNDREDTH
     return {key: _text(floor[key]) for key in raw}
 
 

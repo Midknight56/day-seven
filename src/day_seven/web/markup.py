@@ -94,5 +94,5 @@ def render(text: str, visible_lines: int = VISIBLE_LINES) -> Markup:
     if not rest:
         return Markup(head)
     more = sum(b[2] for b in rest)
-    return Markup(f'{head}<details class="more"><summary>Show all ({more} more lines)</summary>'
+    return Markup(f'{head}<details class="more"><summary>Show all ({more} more line{"s" if more != 1 else ""})</summary>'
                   f'{"".join(b[0] for b in rest)}</details>')

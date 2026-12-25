@@ -12,9 +12,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pckit import clock, redact
+from pckit.errors import PcError
 
 from .. import close as close_mod
-from .. import agent_steps, receipts, shares, usage as usage_mod
+from .. import agent_steps, filing, precheck, receipts, shares, usage as usage_mod
 from ..context import Context
 from .markup import render as render_agent
 from ..models import ACCOUNT, CREATE, MONTH, NONE, prev_month, parse_month
@@ -128,7 +129,7 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
         data.setdefault("error", None)
         shown = data.get("month") or (data.get("r") or {}).get("month") or data.get("last_month")
         shown = shown if name != "drill.html" and isinstance(shown, str) and MONTH.fullmatch(shown) else None
-        data.update(showcase=showcase, nav={"drill.html": "drill", "about.html": "about"}.get(name, "months"), close_month=shown,
+        data.update(showcase=showcase, nav={"drill.html": "drill", "about.html": "about"}.get(name, "months"), close_month=shown, build_here=(name == "home.html"),
                     close_link=f"/close/{shown}" if shown and ctx.db.get_close(shown) else None)
         return templates.TemplateResponse(request, name, data, status_code=status)
 
@@ -141,6 +142,10 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
         blocked = any(f.blocking for f in findings)
         state = close["state"]
         taken = sum((r.percent for r in rows if r.percent is not None), Decimal("0"))
+        # Usage that is on no row (shared use, or a customer with no deal). It is shown as one row so the column adds up.
+        on_rows = sum((r.usage_usd for r in rows if r.usage_usd is not None), Decimal("0"))
+        no_deal_usd = Decimal(close["total_usage_usd"]) - on_rows if rows and close.get("total_usage_usd") else Decimal("0")
+        checked_once = state not in ("open", "sheet_built", "missed") or bool(findings)
         empty_text = ""
         if not rows:
             waiting = len([u for u in ctx.db.usage_rows(month) if u["customer_account"] != "OVERHEAD"])
@@ -161,8 +166,11 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
                     month=month, close=close, rows=rows, findings=findings, blocked=blocked, notes=ctx.db.notes(month),
                     lock=lock_info(month, ctx.now()), label=LABELS.get(state, state), tone=TONES.get(state, ""),
                     stamp=stamp_for(state), seal=seal_for(state, lock_info(month, ctx.now())["locked"]), can_approve=(state == "awaiting_approval" and not blocked),
-                    total_share=f"{taken:.2f}", unattributed=f"{shares.unattributed({r.key: format(r.percent, 'f') for r in rows if r.percent is not None}):.2f}",
-                    only_unmatched=close.get("note") or "", missed_text=missed_text, error=error)
+                    total_share=f"{taken:.2f}", no_deal_usd=f"{no_deal_usd:.2f}" if no_deal_usd > 0 else "",
+                    checks_ran=len(precheck.CODES) if checked_once else 0, checks_found=len({f.code for f in findings}), unattributed=f"{shares.unattributed({r.key: format(r.percent, 'f') for r in rows if r.percent is not None}):.2f}",
+                    only_unmatched=close.get("note") or "", missed_text=missed_text, error=error,
+                    no_deal_lines=agent_steps.no_deal_lines(ctx, month), drafts=agent_steps.drafts(ctx, month),
+                    draft_answers=[n for n in ctx.db.notes(month) if n["step"] == "draft"])
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request):
@@ -200,7 +208,7 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
             return PlainTextResponse(f"There is no close for {month}.", status_code=404)
         try:
             action()
-        except (ValueError, close_mod.StateError) as exc:
+        except (ValueError, close_mod.StateError, filing.NotApproved) as exc:
             return page(request, "close.html", status=400, **close_context(month, error=str(exc)))
         except Exception as exc:  # AWS can fail in many ways; the page must stay up
             return page(request, "close.html", status=502, **close_context(month, error=f"AWS did not answer: {type(exc).__name__}: {str(exc)[:200]}"))
@@ -213,6 +221,10 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
     @app.post("/close/{month}/send")
     def send_step(request: Request, month: str):
         return _step(request, month, lambda: close_mod.send(ctx, month))
+
+    @app.post("/close/{month}/file")
+    def file_step(request: Request, month: str):
+        return _step(request, month, lambda: filing.file(ctx, month))
 
     @app.post("/build")
     async def build_step(request: Request, month: str = Form(""), kind: str = Form("tenant"), usage: UploadFile = File(...)):
@@ -256,6 +268,46 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
                         **close_context(month, error=f"The agent did not answer: {type(exc).__name__}: {str(exc)[:200]}"))
         return RedirectResponse(f"/close/{month}#agent", status_code=303)
 
+    def _draft_fail(request: Request, month: str, message: str, status: int = 400):
+        return page(request, "close.html", status=status, **close_context(month, error=message))
+
+    @app.post("/close/{month}/draft")
+    def draft_step(request: Request, month: str, customer: str = Form(""), industry: str = Form(""), website: str = Form(""), country: str = Form("")):
+        """Ask the agent for a draft deal for one customer that has usage and no deal (one agent message)."""
+        if not MONTH.fullmatch(month) or ctx.db.get_close(month) is None:
+            return PlainTextResponse(f"There is no close for {month}.", status_code=404)
+        line = next((x for x in agent_steps.no_deal_lines(ctx, month) if x["key"] == customer), None)
+        if line is None:
+            return _draft_fail(request, month, "That customer has a deal, or has no usage in this close, so there is nothing to draft.")
+        try:
+            agent_steps.ask_draft(ctx, month, line["account"], industry, website, country)
+        except ValueError as exc:
+            return _draft_fail(request, month, str(exc))
+        except Exception as exc:  # the agent door can fail in many ways; the page must stay up
+            return _draft_fail(request, month, f"The agent did not answer: {type(exc).__name__}: {str(exc)[:200]}", 502)
+        return RedirectResponse(f"/close/{month}#drafts", status_code=303)
+
+    @app.post("/close/{month}/draft/{approval_id}/decide")
+    def decide_step(request: Request, month: str, approval_id: str, decision: str = Form(""), by: str = Form(""), message: str = Form("")):
+        """A named person approves, rejects or changes a draft. No name, no decision."""
+        if not MONTH.fullmatch(month) or ctx.db.get_close(month) is None:
+            return PlainTextResponse(f"There is no close for {month}.", status_code=404)
+        try:
+            known = ctx.approvals.get(approval_id)
+        except KeyError:
+            return PlainTextResponse("There is no such draft request.", status_code=404)
+        if known["subject"].split(" ", 1)[0] != month:       # a request belongs to the month it was asked for
+            return PlainTextResponse("There is no such draft request in this month.", status_code=404)
+        if ctx.agent is None:
+            return _draft_fail(request, month, "No agent is connected. Start with a key file to decide.")
+        try:
+            agent_steps.decide_draft(ctx, approval_id, decision, by, message)
+        except (ValueError, PcError) as exc:
+            return _draft_fail(request, month, str(exc))
+        except Exception as exc:
+            return _draft_fail(request, month, f"The agent did not answer: {type(exc).__name__}: {str(exc)[:200]}", 502)
+        return RedirectResponse(f"/close/{month}#drafts", status_code=303)
+
     @app.post("/close/{month}/sendback")
     def sendback(request: Request, month: str, approver: str = Form(""), note: str = Form("")):
         if not MONTH.fullmatch(month) or ctx.db.get_close(month) is None:
@@ -271,7 +323,7 @@ def create_app(ctx: Context, port: int = 8766, drill_results: Path | None = None
     def receipt_page(request: Request, month: str):
         if not MONTH.fullmatch(month):
             return page(request, "receipt.html", status=404, r=receipts.receipt(ctx.db, "2000-01"), stamp="", seal=seal_for("open", False), error="That is not a month.")
-        data = receipts.receipt(ctx.db, month)
+        data = receipts.receipt(ctx.db, month, drafts=agent_steps.drafts(ctx, month))
         return page(request, "receipt.html", r=data, stamp=stamp_for(data["state"]),
                     seal=seal_for(data["state"], lock_info(month, ctx.now())["locked"]))
 

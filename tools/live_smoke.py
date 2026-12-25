@@ -18,7 +18,7 @@ MAX_MESSAGES = 3
 def main() -> int:
     ctx = make_live(tempfile.mkdtemp(prefix="dayseven-smoke-"))
     if ctx.settings.key_file is None:
-        print("No key file. Live smoke skipped.")
+        print("No key file. Live smoke skipped. Set PCKIT_KEY_FILE to the path of your Sandbox key file (JSON) to run it.")
         return 0
     with retire.retiring(ctx) as scope:   # anything this run makes in the Sandbox is closed at the end
         found = deals.refresh(ctx)

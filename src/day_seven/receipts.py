@@ -15,7 +15,7 @@ def _mask(account: str) -> str:
     return redact.mask_account(account) if ACCOUNT.fullmatch(account) else account
 
 
-def receipt(db: Db, month: str) -> dict:
+def receipt(db: Db, month: str, drafts: list[dict] | None = None) -> dict:
     parse_month(month)
     close = db.get_close(month) or {}
     filed = close.get("filed_utc")
@@ -33,6 +33,7 @@ def receipt(db: Db, month: str) -> dict:
         "approver": close.get("approved_by") or "", "approved_utc": close.get("approved_utc") or "",
         "filed_utc": filed or "", "lock_utc": lock or "", "margin_hours": margin,
         "total_usage_usd": close.get("total_usage_usd") or "",
+        "drafts": drafts or [],
         "task_ids": [t["task_id"] for t in db.tasks(month)],
         "evidence": [{"file": f, "sha256": h, "rows": n} for (f, h), n in evidence.items()],
         "rows": [{"deal_id": r.entity_id, "customer": r.customer_name, "account": _mask(r.customer_account),
@@ -58,4 +59,7 @@ def render_text(data: dict) -> str:
         out.append(f"Task {task}")
     for ev in data["evidence"]:
         out.append(f"Evidence {ev['file']}  SHA-256 {ev['sha256']}")
+    for d in data.get("drafts") or []:
+        who = f" by {d['decided_by']} at {d['decided_utc']}" if d["decided_by"] else ""
+        out.append(f"Draft deal for {d['customer']} {d['account']}: {d['said']}{who}")
     return "\n".join(out)

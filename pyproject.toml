@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
 dependencies = [
-  "sandbox-window @ git+https://github.com/Midknight56/sandbox-window@v0.2.0",
+  "sandbox-window @ git+https://github.com/Midknight56/sandbox-window@v0.2.1",
   "boto3==1.45.5",
   "botocore==1.45.5",
   "httpx==0.29.0",

@@ -183,3 +183,11 @@ def test_live_drill_keeps_misses(world, tmp_path):
 def test_the_note_about_the_cap_assumption_is_in_the_file(world, tmp_path):
     summary = drill.run_live(world, tmp_path)
     assert "INACTIVE" in summary["assumption"] and "cap" in summary["assumption"]
+
+
+def test_each_result_says_which_findings_stop_the_case_before_it_is_sent(tmp_path):
+    by = {r["case"]: r for r in drill.run(tmp_path)["results"]}
+    assert by["duplicate-key"]["stopped_by"] == ["DUPLICATE_KEY"]
+    assert "CAP" in by["cap-just-over"]["stopped_by"]
+    assert "MONTH_LOCKED" in by["locked-month"]["stopped_by"]
+    assert by["normal-five-customers"]["stopped_by"] == [] and by["cap-exactly-100"]["stopped_by"] == []

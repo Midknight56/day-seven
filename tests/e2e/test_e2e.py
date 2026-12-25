@@ -178,3 +178,96 @@ def test_e2e_empty_close_says_why(browser, serve):
     assert ("No Launched or Committed deals exist yet, so there is nothing to share out. "
             "The 5 usage lines wait for a deal.") in page.get_by_test_id("empty").inner_text()
     bctx.close()
+
+
+def _serve_ctx(ctx, servers):
+    import socket
+    import threading
+    import time
+    import uvicorn
+    from day_seven.web.app import create_app
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(create_app(ctx, port=port), host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    servers.append(server)
+    return f"http://127.0.0.1:{port}"
+
+
+def test_e2e_the_whole_month_with_the_mouse_only_build_check_send_approve_file_receipt(browser, tmp_path):
+    """No command line is needed from the usage file to the receipt."""
+    from datetime import datetime, timezone
+    from day_seven import demo
+    ctx = demo.build_world(tmp_path / "walk", demo.ManualClock(datetime(2027, 1, 5, 9, 0, tzinfo=timezone.utc)))
+    servers = []
+    try:
+        base = _serve_ctx(ctx, servers)
+        bctx, page, watch = new_page(browser, (1366, 900))
+        page.goto(f"{base}/")
+        page.get_by_test_id("build-month").fill(DEC)
+        page.get_by_test_id("build-file").set_input_files(str(demo.DEMO_DIR / "usage-2026-12.csv"))
+        page.get_by_test_id("build-button").click()
+        page.wait_for_url(f"{base}/close/{DEC}")
+        assert page.get_by_test_id("state").inner_text() == "Sheet built"
+        page.get_by_test_id("check-button").click()
+        page.wait_for_selector("[data-testid=no-findings]")
+        page.get_by_test_id("send-button").click()
+        page.wait_for_selector("[data-testid=approve-form]")
+        assert page.get_by_test_id("state").inner_text() == "Waiting for approval"
+        page.get_by_test_id("approver").fill("Pat Owner")
+        page.get_by_test_id("confirm-month").fill(DEC)
+        page.get_by_test_id("approve-button").click()
+        page.wait_for_selector("[data-testid=file-button]")
+        assert page.get_by_test_id("state").inner_text() == "Approved"
+        page.get_by_test_id("file-button").click()
+        page.wait_for_selector("[data-testid=receipt-link]")
+        assert page.get_by_test_id("state").inner_text() == "Filed" and page.get_by_test_id("file-button").count() == 0
+        page.get_by_test_id("receipt-link").click()
+        page.wait_for_selector("[data-testid=receipt-rows]")
+        assert "Harbour Loom" in page.get_by_test_id("receipt-rows").inner_text()
+        assert watch.errors == []
+        bctx.close()
+    finally:
+        for server in servers:
+            server.should_exit = True
+
+
+def test_e2e_a_draft_deal_is_asked_for_and_decided_on_the_page(browser, tmp_path):
+    """Ask for a draft deal, read the request, decide with a name."""
+    import json
+    from datetime import datetime, timezone
+    from pckit.fake import FakeAgent
+    from day_seven import close, demo, usage
+    ctx = demo.build_world(tmp_path / "draft", demo.ManualClock(datetime(2027, 1, 5, 9, 0, tzinfo=timezone.utc)))
+    path = tmp_path / "usage-with-stray.csv"
+    path.write_text((demo.DEMO_DIR / "usage-2026-12.csv").read_text(encoding="utf-8") + "2026-12,999999999999,Stray Co (fictional),50.00\n", encoding="utf-8")
+    close.build(ctx, DEC, usage.TenantCsv(path))
+    request = {"tool_use_id": "toolu_e2e", "tool_name": "opportunity_creator", "input": {"payload": {"Customer": {"Account": {"CompanyName": "Stray Co"}}}}}
+    ctx.agent = ctx.fake.agent([FakeAgent._wrap({"role": "assistant", "status": "requires_approval", "sessionId": "s1",
+                                                 "content": [{"type": "tool_approval_request", "content": {"text": json.dumps(request)}}]}),
+                                FakeAgent.complete_result("The draft is written.")])
+    servers = []
+    try:
+        base = _serve_ctx(ctx, servers)
+        bctx, page, watch = new_page(browser, (1366, 900))
+        page.goto(f"{base}/close/{DEC}")
+        page.get_by_test_id("draft-ask").click()
+        page.wait_for_selector("[data-testid=draft-cards]")
+        assert "Written by the AWS agent. Check it." in page.get_by_test_id("draft-cards").inner_text()
+        assert "Company name" in page.get_by_test_id("draft-cards").inner_text()
+        page.get_by_test_id("draft-approve").click()                       # no name: the browser itself stops it (the box is required)
+        assert page.get_by_test_id("draft-form").count() == 1
+        page.get_by_test_id("draft-by").fill("Pat Owner")
+        page.get_by_test_id("draft-approve").click()
+        page.wait_for_selector("[data-testid=draft-decided]")
+        assert "approved by Pat Owner" in page.get_by_test_id("draft-decided").inner_text()
+        assert "The draft is written." in page.get_by_test_id("draft-cards").inner_text()
+        assert watch.errors == []
+        bctx.close()
+    finally:
+        for server in servers:
+            server.should_exit = True

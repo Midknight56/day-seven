@@ -1,0 +1,18 @@
+{
+  "catalog": "Sandbox",
+  "month": "2026-12",
+  "step": "crosscheck",
+  "answer_saved_utc": "2026-12-22T05:38:36.881559+00:00",
+  "asked": "Here is the revenue close for 2026-12. For each opportunity id in it, give its stage and the customer name. List launched opportunities that are not in it. Change nothing.",
+  "attached_file": {
+    "name": "close-2026-12-agent-copy.csv",
+    "content": "Deal id,Customer,AWS account,Usage USD,Share %\n",
+    "why": "The Sandbox held no Launched or Committed deal that day, so the close had no rows. Only the header line was attached."
+  },
+  "agent_text": "The attached file has only a header row and no deal rows, so there are no opportunity IDs to look up.\n\nFor the second part: there are no Launched opportunities in your pipeline, so there is nothing to list as \"not in the file\".\n\nIf the file was exported without its rows, share the full version and I will match each opportunity ID to its Stage and Customer Company Name.",
+  "covered": [
+    "nothing is covered: no company name and no account number stand in this answer",
+    "no word of the agent is changed"
+  ],
+  "agent_messages_sent": 1
+}

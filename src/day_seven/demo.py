@@ -76,7 +76,7 @@ def build_world(root: Path | str, clock, sleep=None, showcase: bool | None = Non
     return ctx
 
 
-def seed_scenario(ctx: Context, scenario: str) -> str:
+def seed_scenario(ctx: Context, scenario: str, at=None) -> str:
     """Put the demo world into a state worth looking at. Returns the month it is about.
 
     built    December just built, not checked yet, 2 January.
@@ -86,12 +86,14 @@ def seed_scenario(ctx: Context, scenario: str) -> str:
     filed    December approved and filed, 3 January.
     sealed   December filed and sealed, 9 January.
     missed   December built but never filed, 9 January.
+
+    `at` puts the clock at one moment for every state that is not about the lock (a walk that has one clock).
     """
     from datetime import datetime, timezone
     from . import close, filing, sheet, usage
     month = "2026-12"
     stamp = {"built": (2027, 1, 2), "empty": (2027, 1, 2), "day5": (2027, 1, 5), "cap": (2027, 1, 5), "filed": (2027, 1, 3), "sealed": (2027, 1, 3), "missed": (2027, 1, 3)}[scenario]
-    ctx.now.t = datetime(*stamp, 9, 0, tzinfo=timezone.utc)
+    ctx.now.t = at or datetime(*stamp, 9, 0, tzinfo=timezone.utc)
     if scenario == "empty":
         for record in ctx.fake.opportunities.values():
             record["LifeCycle"]["Stage"] = "Prospect"
@@ -108,7 +110,7 @@ def seed_scenario(ctx: Context, scenario: str) -> str:
         sheet.export(ctx.db, month, path)
         wb = openpyxl.load_workbook(path)
         ws = wb["Close"]
-        ws.cell(3, 6).value, ws.cell(3, 10).value = "65.00", "Customer asked for a round number."
+        ws.cell(3, 6).value, ws.cell(3, 10).value = "65.00", "Copied from the order form."
         wb.save(path)
         close.import_sheet(ctx, month, path)
         close.check(ctx, month)

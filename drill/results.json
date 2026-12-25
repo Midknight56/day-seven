@@ -1,5 +1,5 @@
 {
-  "ran_utc": "2026-12-22T05:39:45+00:00",
+  "ran_utc": "2026-12-25T07:54:11+00:00",
   "ran_on": "kit stand in",
   "run_live": false,
   "cases": 20,
@@ -22,7 +22,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "cap-exactly-100",
@@ -40,7 +41,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "cap-just-over",
@@ -58,7 +60,10 @@
       "actual_verdict": "ALLOCATION_CAP_EXCEEDED",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "CAP"
+      ]
     },
     {
       "case": "unknown-opportunity",
@@ -74,7 +79,10 @@
       "actual_verdict": "RESOURCE_NOT_FOUND",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "ENTITY_UNKNOWN"
+      ]
     },
     {
       "case": "account-11-digits",
@@ -90,7 +98,10 @@
       "actual_verdict": "NOT_SENT",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "ACCOUNT_FORMAT"
+      ]
     },
     {
       "case": "percent-3-decimals",
@@ -106,7 +117,10 @@
       "actual_verdict": "NOT_SENT",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "PERCENT_FORMAT"
+      ]
     },
     {
       "case": "percent-above-100",
@@ -122,7 +136,11 @@
       "actual_verdict": "ALLOCATION_CAP_EXCEEDED",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "CAP",
+        "PERCENT_FORMAT"
+      ]
     },
     {
       "case": "duplicate-key",
@@ -138,7 +156,10 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "DUPLICATE_KEY"
+      ]
     },
     {
       "case": "stale-revision",
@@ -154,11 +175,12 @@
       "actual_verdict": "ConflictException",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "rows-251",
-      "title": "251 rows, one more than a task takes",
+      "title": "A close of 251 rows, one more than a task takes",
       "month": "2026-12",
       "predicted": {
         "O16579407:800000000000": "OK",
@@ -670,7 +692,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "update-without-allocation-id",
@@ -686,7 +709,8 @@
       "actual_verdict": "NOT_SENT",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "set-inactive",
@@ -702,7 +726,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "normal-three-customers",
@@ -722,7 +747,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "normal-five-customers",
@@ -746,7 +772,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "normal-one-customer",
@@ -762,7 +789,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "locked-month",
@@ -778,7 +806,10 @@
       "actual_verdict": "IMMUTABLE_ALLOCATION",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "MONTH_LOCKED"
+      ]
     },
     {
       "case": "month-too-old",
@@ -794,7 +825,10 @@
       "actual_verdict": "IMMUTABLE_ALLOCATION",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": [
+        "MONTH_TOO_OLD"
+      ]
     },
     {
       "case": "refile-no-change",
@@ -806,7 +840,8 @@
       "actual_verdict": "NOTHING_TO_SEND",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "overhead-only",
@@ -818,7 +853,8 @@
       "actual_verdict": "NOTHING_TO_SEND",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     },
     {
       "case": "two-deals-one-account",
@@ -836,7 +872,8 @@
       "actual_verdict": "OK",
       "match": true,
       "run_live": false,
-      "ran_on": "kit stand in"
+      "ran_on": "kit stand in",
+      "stopped_by": []
     }
   ]
 }

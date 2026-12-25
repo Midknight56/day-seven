@@ -198,7 +198,9 @@ def run(out_dir: Path | str, cases: list[dict] | None = None, predictor: Callabl
             want = predictions[case["id"]]
             results.append({"case": case["id"], "title": case["title"], "month": case["month"], "predicted": want,
                             "actual": got, "predicted_verdict": _verdict(want), "actual_verdict": _verdict(got),
-                            "match": want == got, "run_live": False, "ran_on": "kit stand in"})
+                            "match": want == got, "run_live": False, "ran_on": "kit stand in",
+                            # Day Seven's own checks: the findings that would stop this case before anything is sent
+                            "stopped_by": sorted({f.code for f in precheck.run(prep.rows, prep.facts)})})
     summary = {"ran_utc": stamp, "ran_on": "kit stand in", "run_live": False, "cases": len(results),
                "matched": sum(1 for r in results if r["match"]), "missed": sum(1 for r in results if not r["match"]),
                "results": results}

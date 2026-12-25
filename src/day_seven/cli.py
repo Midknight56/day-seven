@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pckit import clock, redact
 
+from .ticker import Ticker
 from . import agent_steps, calendar_file, retire, close, deals, drill, filing, receipts, revenue_ops, sheet, usage
 from .context import Context, make_live
 from .models import parse_month, prev_month
@@ -44,6 +45,14 @@ def build_parser() -> argparse.ArgumentParser:
     sh.add_argument("action", choices=("export", "import")); sh.add_argument("month"); sh.add_argument("file")
     s = sub.add_parser("ask", help="Ask the AWS agent (35 seconds between messages)")
     s.add_argument("month"); s.add_argument("--step", choices=("ready", "crosscheck", "both"), default="both")
+    s = sub.add_parser("draft", help="Ask the agent for a draft deal for a customer with usage and no deal (one agent message)")
+    s.add_argument("month"); s.add_argument("account")
+    s.add_argument("--industry", default="", help="The agent needs this for a new customer, e.g. Retail"); s.add_argument("--website", default="")
+    s.add_argument("--country", default="", help="Two letter country code, e.g. US")
+    s = sub.add_parser("drafts", help="List the draft requests of a month and what each waits for"); s.add_argument("month")
+    s = sub.add_parser("decide", help="Approve, reject or change a draft the agent asked for. A named person decides.")
+    s.add_argument("id"); s.add_argument("decision", choices=("approve", "reject", "change")); s.add_argument("--by", required=True)
+    s.add_argument("--message", help="For a change: one line that says what to change")
     s = sub.add_parser("approve"); s.add_argument("month"); s.add_argument("--by", required=True); s.add_argument("--confirm", required=True)
     s = sub.add_parser("sendback"); s.add_argument("month"); s.add_argument("--by", required=True); s.add_argument("--note", required=True)
     s = sub.add_parser("file", help="File the approved close with AWS"); s.add_argument("month")
@@ -102,6 +111,20 @@ def run(args, ctx: Context) -> int:
             _out(agent_steps.render_note(agent_steps.ready(ctx, args.month)))
         if args.step in ("crosscheck", "both"):
             _out(agent_steps.render_note(agent_steps.crosscheck(ctx, args.month)))
+    elif cmd == "draft":
+        for draft_id in agent_steps.ask_draft(ctx, args.month, args.account, args.industry, args.website, args.country):
+            _show_draft(next(d for d in agent_steps.drafts(ctx, args.month) if d["id"] == draft_id))
+        _out("Nothing is written until a named person decides: dayseven decide <id> approve|reject|change --by \"<name>\"")
+    elif cmd == "drafts":
+        for d in agent_steps.drafts(ctx, args.month):
+            _show_draft(d)
+        if not agent_steps.drafts(ctx, args.month):
+            _out("No draft requests.")
+    elif cmd == "decide":
+        turn = agent_steps.decide_draft(ctx, args.id, args.decision, args.by, args.message)
+        row = ctx.approvals.get(args.id)
+        _out(f"Draft {args.id}: {agent_steps.SAID.get(row['state'], row['state'])} by {args.by}.")
+        _out(agent_steps.labelled(turn.text))
     elif cmd == "approve":
         close.approve(ctx, args.month, args.by, args.confirm)
         _out(f"{args.month} approved by {args.by}.")
@@ -129,10 +152,11 @@ def run(args, ctx: Context) -> int:
         if not result.actions and not result.alarms:
             _out("Nothing to do.")
     elif cmd == "calendar":
-        calendar_file.write_ics(args.out, months=args.months, now=ctx.now())
+        from datetime import datetime, timezone
+        calendar_file.write_ics(args.out, months=args.months, now=ctx.now() if ctx is not None else datetime.now(timezone.utc))   # it only reads the clock
         _out(f"Wrote {args.out}.")
     elif cmd == "receipt":
-        _out(receipts.render_text(receipts.receipt(ctx.db, args.month)))
+        _out(receipts.render_text(receipts.receipt(ctx.db, args.month, drafts=agent_steps.drafts(ctx, args.month))))
     elif cmd == "drill":
         if args.live:
             with retire.retiring(ctx):   # records made during the run are closed at the end
@@ -147,15 +171,30 @@ def run(args, ctx: Context) -> int:
     elif cmd == "serve":
         import uvicorn
         from .web.app import create_app
-        uvicorn.run(create_app(ctx, port=args.port), host="127.0.0.1", port=args.port, log_level="warning")
+        ticker = None if args.demo else Ticker(ctx, say=_out)      # a demo's clock stands still, so it never ticks
+        if ticker:
+            ticker.start()                                          # once now, then every hour
+        try:
+            uvicorn.run(create_app(ctx, port=args.port), host="127.0.0.1", port=args.port, log_level="warning")
+        finally:
+            if ticker:
+                ticker.stop()
     return 0
+
+
+def _show_draft(d: dict) -> None:
+    """One draft request, field by field, under the label of the agent. Accounts are masked."""
+    _out(f"Draft {d['id']}  {d['customer']}  {d['account']}  {d['said']}")
+    _out(agent_steps.LABEL)
+    for path, value in d["fields"]:
+        _out(f"  {path}: {value}")
 
 
 def main(argv: list[str] | None = None, ctx_factory: Callable[[argparse.Namespace], Context] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        if args.command == "drill" and not args.live:
-            return run(args, None)  # type: ignore[arg-type]
+        if (args.command == "drill" and not args.live) or (args.command == "calendar" and ctx_factory is None):
+            return run(args, None)  # type: ignore[arg-type]   # these need no AWS key
         if args.command == "serve" and args.demo:
             ctx_factory = _demo_ctx
         ctx = ctx_factory(args) if ctx_factory else make_live(args.data_dir)

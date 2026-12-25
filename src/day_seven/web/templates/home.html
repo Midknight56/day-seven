@@ -18,7 +18,7 @@
       <td data-label="State"><span class="badge {{ c.tone }}" data-testid="state-{{ c.month }}">{{ c.label }}</span></td>
       <td data-label="Usage USD" class="num">{{ c.total_usage_usd|money or "none" }}</td>
       <td data-label="Filed">{{ c.filed_utc[:16].replace("T", " ") if c.filed_utc else "not yet" }}</td>
-      <td data-label="">{% if c.stamp %}<span class="stamp" data-kind="{{ c.stamp|lower }}" data-testid="stamp-{{ c.month }}">{{ c.stamp }}</span>{% endif %}</td>
+      <td data-label="Stamp">{% if c.stamp %}<span class="stamp" data-kind="{{ c.stamp|lower }}" data-testid="stamp-{{ c.month }}">{{ c.stamp }}</span>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>

@@ -169,8 +169,12 @@ def tick(ctx: Context, now: datetime | None = None) -> TickResult:
     if now.day <= 7 and ctx.db.get_close(last) is None:
         candidate = ctx.inbox_dir / f"usage-{last}.csv"
         if candidate.exists():
-            built = build(ctx, last, usage_mod.TenantCsv(candidate))
-            out.actions.append(f"Built the close for {last}: {built['rows']} rows from {candidate.name}.")
+            try:
+                source = usage_mod.open_source(candidate)
+                built = build(ctx, last, source)
+                out.actions.append(f"Built the close for {last}: {built['rows']} rows from {candidate.name} ({source.name}).")
+            except (ValueError, UnicodeDecodeError, OSError) as exc:
+                out.actions.append(f"The file {candidate.name} could not be read: {str(exc)[:200]}")
     for row in ctx.db.closes():
         month, state = row["month"], row["state"]
         locked = now >= clock.lock_time(*parse_month(month))
